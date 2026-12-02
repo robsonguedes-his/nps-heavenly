@@ -161,7 +161,7 @@ th.sortable{cursor:pointer;user-select:none}th.sortable:hover{color:var(--indigo
  .brandv{border:0;padding-bottom:0}
  nav.tabs{flex-direction:row;overflow-x:auto;padding-bottom:4px}nav.tabs .grp{display:none}nav.tabs button{white-space:nowrap}
  .sidefoot{display:none}
- .topbar{padding:12px 16px 8px;position:static}
+ .topbar{padding:12px 16px 8px;position:relative}
  main.wrapm{padding:16px 14px 40px}
 }
 @media(max-width:620px){.hrow{grid-template-columns:minmax(80px,110px) 1fr 56px}.pagehead h1{font-size:22px}.stat .val{font-size:26px}.stat .spark{display:none}}
@@ -494,8 +494,9 @@ const mstart=k=>toDay(Math.floor(k/12),k%12,1);
 const mend=k=>mstart(k+1)-1;
 const mlab=k=>MES[k%12]+'/'+String(Math.floor(k/12)).slice(2);
 const REFN=DATA.REF;const OBREF=toDay(2026,11,2);
-const F={from:toDay(2026,0,1),to:REFN,preset:'ano',unit:null,area:null,tipos:null,cargo:null,ger:null,month:null,ostat:null,ogest:null,oetapa:null,tarea:null,tstat:null,ttipo:null,q:''};
+const F={from:toDay(2026,0,1),to:REFN,preset:'ano',units:null,areas:null,tipos:null,cargos:null,ger:null,month:null,ostat:null,ogest:null,oetapa:null,tarea:null,tstat:null,ttipo:null,q:''};
 const DM=DATA.dims;
+[['unit','units'],['area','areas'],['cargo','cargos']].forEach(([s,pl])=>Object.defineProperty(F,s,{get(){const S=F[pl];return S&&S.size===1?[...S][0]:null},set(v){F[pl]=v==null?null:new Set([v])},enumerable:true}));
 Object.defineProperty(F,'tipo',{get(){return F.tipos&&F.tipos.size===1?[...F.tipos][0]:null},set(v){F.tipos=v==null?null:new Set([v])},enumerable:true});
 const TABS=[
 ['visao','Visão executiva','chart','Indicadores','Headcount, turnover e absenteísmo mês a mês'],
@@ -544,23 +545,24 @@ $('#thm').addEventListener('click',()=>setTheme(document.documentElement.dataset
 function setPreset(p){const rk=mkey(REFN);F.preset=p;F.to=REFN;F.from=p==='ano'?toDay(2026,0,1):p==='12m'?mstart(rk-11):p==='6m'?mstart(rk-5):mstart(rk-2);F.month=null}
 function buildBar(){
   const cfg=FILT[cur];$('#fbar').style.display=cfg?'flex':'none';$('#fchips').style.display=cfg?'flex':'none';if(!cfg)return;
+  if(!cfg.includes('tipo')&&F.units&&F.units.size!==1)F.units=null;
   const pr=(k,l)=>`<button type="button" data-preset="${k}" aria-pressed="${F.preset===k}">${l}</button>`;
   const per=cfg.includes('month');
   $('#fbar').innerHTML=(per?`<label>Período<span class="seg">${pr('ano','Ano 2026')}${pr('12m','12 meses')}${pr('6m','6 meses')}${pr('3m','3 meses')}</span></label>
   <label>De<input type="date" id="fd1" min="2023-01-01" max="2026-12-31"></label><label>Até<input type="date" id="fd2" min="2023-01-01" max="2026-12-31"></label>`:'')+
-  `<label>Unidade<select id="fun"><option value="">Todas</option>${DM.units.map((u,i)=>`<option value="${i}">${u}</option>`).join('')}</select></label>
-  ${cfg.includes('area')?`<label>Área<select id="far"><option value="">Todas</option>${DM.areas.map((u,i)=>`<option value="${i}">${u}</option>`).join('')}</select></label>`:''}
-  ${cfg.includes('tipo')?tipoFiltHTML():''}${cfg.includes('cargo')?cargoFiltHTML():''}
+  `${cfg.includes('tipo')?msFilt('unit'):`<label>Unidade<select id="fun"><option value="">Todas</option>${DM.units.map((u,i)=>`<option value="${i}">${u}</option>`).join('')}</select></label>`}
+  ${cfg.includes('area')?msFilt('area'):''}
+  ${cfg.includes('tipo')?msFilt('tipo'):''}${cfg.includes('cargo')?msFilt('cargo'):''}
   <label><span style="visibility:hidden">.</span><button class="btn" type="button" id="fclr">${ic('x')} Limpar filtros</button></label>`;
   syncBar();
 }
-function syncBar(){const u=$('#fun');if(u)u.value=F.unit==null?'':F.unit;const a=$('#fd1');if(a){a.value=isoD(F.from);$('#fd2').value=isoD(F.to)}const r=$('#far');if(r)r.value=F.area==null?'':F.area;document.querySelectorAll('#fbar [data-preset]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.preset===F.preset));syncTipoCargo()}
+function syncBar(){const u=$('#fun');if(u)u.value=F.unit==null?'':F.unit;const a=$('#fd1');if(a){a.value=isoD(F.from);$('#fd2').value=isoD(F.to)}const r=$('#far');if(r)r.value=F.area==null?'':F.area;document.querySelectorAll('#fbar [data-preset]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.preset===F.preset));msSync()}
 const CHIPL={unit:v=>'Unidade: '+DM.units[v],area:v=>'Área: '+DM.areas[v],tipo:()=>'Tipo de cargo: '+tipoResumo(),ger:v=>'Diretoria de unidade: '+DM.gers[v],cargo:v=>'Cargo: '+DM.cargos[v],month:v=>'Mês: '+mlab(v),ostat:v=>'Etapa '+OSTN[v].toLowerCase(),ogest:v=>'Gestor: '+short(v),oetapa:v=>'Etapa de '+(v?90:45)+' dias',tarea:v=>'Treino: '+DM.tarea[v],tstat:v=>'Situação: '+TSTN[v],ttipo:v=>'Tipo: '+(v?'Planejamento':'Formação')};
-function renderChips(){const cfg=FILT[cur];if(!cfg)return;$('#fchips').innerHTML=cfg.filter(d=>d==='tipo'?F.tipos!=null:F[d]!=null).map(d=>`<button class="fchip" type="button" data-clr="${d}" title="Remover filtro">${CHIPL[d](F[d])}${ic('x')}</button>`).join('')}
+function renderChips(){const cfg=FILT[cur];if(!cfg)return;$('#fchips').innerHTML=cfg.filter(d=>MSK[d]&&cfg.includes('tipo')?F[MSK[d]]!=null:F[d]!=null).map(d=>`<button class="fchip" type="button" data-clr="${d}" title="Remover filtro">${MSK[d]&&cfg.includes('tipo')?msChip(d):CHIPL[d](F[d])}${ic('x')}</button>`).join('')}
 function refresh(){if(F.month!=null&&(mstart(F.month)>F.to||mend(F.month)<F.from))F.month=null;syncBar();renderChips();if(PAGES[cur])PAGES[cur]()}
 document.addEventListener('click',e=>{
   const t=e.target.closest('[data-f]');
-  if(t){const d=t.dataset.f;let v=t.dataset.v;if(NUMD.has(d))v=+v;F[d]=F[d]===v?null:v;if(d==='unit'||d==='area')syncBar();refresh();return}
+  if(t){const d=t.dataset.f;let v=t.dataset.v;if(NUMD.has(d))v=+v;if(MSK[d]&&(e.ctrlKey||e.metaKey||e.shiftKey)){msToggle(d,v);syncBar();refresh();return}F[d]=F[d]===v?null:v;if(d==='unit'||d==='area')syncBar();refresh();return}
   const p=e.target.closest('[data-preset]');if(p){setPreset(p.dataset.preset);refresh();return}
   const c=e.target.closest('[data-clr]');if(c){F[c.dataset.clr]=null;refresh();return}
   if(e.target.closest('#fclr')){const ps=F.preset;['unit','area','tipo','cargo','ger','month','ostat','ogest','oetapa','tarea','tstat','ttipo'].forEach(k=>F[k]=null);setPreset('ano');F.q='';refresh()}
@@ -590,7 +592,7 @@ const OSTN=['Concluída','Pendente','Atrasada','Próxima do prazo'],OSTC=['#2f8a
 const TSTN=['Realizado','Agendado','Atrasado'],TSTC=['#2f8a62','#3a86bd','#8c2f3f'];
 const PAL=['#1f5a8a','#1f6b55','#8c2f3f','#c08a1c','#7a2b38','#3a86bd','#2f8a62','#c026d3','#64748b','#f97316'];
 const DIMI={unit:0,area:1,tipo:2,ger:3,cargo:12},DIML={unit:'units',area:'areas',tipo:'tipos',ger:'gers',cargo:'cargos'};
-const pm=(p,skip)=>(skip==='unit'||F.unit==null||p[0]===F.unit)&&(skip==='area'||F.area==null||p[1]===F.area)&&(skip==='tipo'||F.tipos==null||F.tipos.has(p[2]))&&(skip==='cargo'||F.cargo==null||p[12]===F.cargo)&&(skip==='ger'||F.ger==null||p[3]===F.ger);
+const pm=(p,skip)=>(skip==='unit'||F.units==null||F.units.has(p[0]))&&(skip==='area'||F.areas==null||F.areas.has(p[1]))&&(skip==='tipo'||F.tipos==null||F.tipos.has(p[2]))&&(skip==='cargo'||F.cargos==null||F.cargos.has(p[12]))&&(skip==='ger'||F.ger==null||p[3]===F.ger);
 const alive=(p,d)=>p[4]<=d&&(p[9]!==0||(p[5]>0&&p[5]>d));
 const hcAt=(d,skip)=>{let c=0;for(const p of P)if(alive(p,d)&&pm(p,skip))c++;return c};
 const monthsOf=()=>{let a=mkey(F.from),b=mkey(F.to);if(b-a>35)a=b-35;const r=[];for(let k=a;k<=b;k++)r.push(k);return r};
@@ -624,7 +626,7 @@ function xLabels(labels,x,y,sel){const step=labels.length>14?2:1;return labels.m
 function hbars(items,dim,{fmt=v=>nf(v),color=null,limit=12,sel=F[dim],sub=null}={}){
   items=items.filter(i=>i.v!=null).slice(0,limit);const mx=Math.max(...items.map(i=>i.v),1e-9);
   if(!items.length)return `<div class="empty">Sem dados no período.</div>`;
-  return items.map((it,i)=>`<button type="button" class="hrow ${sel!=null&&sel!==it.k?'dim':''}" data-f="${dim}" data-v="${it.k}" aria-pressed="${sel===it.k}" data-tip="${it.label}: ${fmt(it.v)}${it.sub?'<br>'+it.sub:''}"><span>${it.label}</span><span class="bar"><i style="width:${Math.max(2,it.v/mx*100)}%;background:${it.color||color||PAL[i%PAL.length]}"></i></span><span class="v">${fmt(it.v)}</span></button>`).join('');
+  return items.map((it,i)=>`<button type="button" class="hrow ${msDim(dim,sel,it.k)}" data-f="${dim}" data-v="${it.k}" aria-pressed="${msOn(dim,sel,it.k)}" data-tip="${it.label}: ${fmt(it.v)}${it.sub?'<br>'+it.sub:''}"><span>${it.label}</span><span class="bar"><i style="width:${Math.max(2,it.v/mx*100)}%;background:${it.color||color||PAL[i%PAL.length]}"></i></span><span class="v">${fmt(it.v)}</span></button>`).join('');
 }
 function hstack(rows,dim,sel,cols,names){
   const mx=Math.max(...rows.map(r=>r.parts.reduce((a,b)=>a+b,0)),1);
@@ -830,7 +832,7 @@ $('#p-visao').innerHTML='<div id="v-dyn"></div><div class="sec" style="margin-to
 /* estatísticas de uma janela: quadro final (e1), quadro inicial (e0-1), saídas, entradas e atestados no período, respeitando unidade, área, cargo e diretoria */
 function winStats(ui,ABSW,AJ,AN){
   const [e0,e1]=eff(),WD=e1-e0+1,rf=Math.min(e1,CORTE);
-  const pr=p=>pm(p,'unit')&&(ui==null||p[0]===ui);
+  const pr=p=>pm(p,'unit')&&(ui==null||(ui instanceof Set?ui.has(p[0]):p[0]===ui));
   const K=pbiKPI(e0,e1,pr)[0];
   const r={n:0,n0:0,afast:0,novatos:0,des:K.des,adm:K.adm,hcMed:K.hcMed,abs:K.abs,dias:K.dias,semGer:0,semCoord:0,cSup:0,cCoord:0,cGer:0,cDu:0,cDr:0,absP:0,absD:0,absJ:0,absN:0,idx:[]};
   P.forEach((p,i)=>{if(!pr(p))return;
@@ -844,7 +846,7 @@ function winStats(ui,ABSW,AJ,AN){
   return r;
 }
 /* texto do recorte escolhido nos filtros (unidade, área, cargo, diretoria, período e mês) */
-const scopeTxt=()=>{const a=[];if(F.unit!=null)a.push(DM.units[F.unit]);if(F.area!=null)a.push('área '+DM.areas[F.area]);if(F.tipos!=null)a.push('tipo de cargo: '+tipoResumo().toLowerCase());if(F.cargo!=null)a.push('cargo '+DM.cargos[F.cargo]);if(F.ger!=null)a.push('diretoria de unidade '+DM.gers[F.ger]);return a.length?a.join(' · '):'a escola toda'};
+const scopeTxt=()=>{const a=[];if(F.units!=null)a.push(msScope('unit'));if(F.areas!=null)a.push(msScope('area'));if(F.tipos!=null)a.push(msScope('tipo'));if(F.cargos!=null)a.push(msScope('cargo'));if(F.ger!=null)a.push('diretoria de unidade '+DM.gers[F.ger]);return a.length?a.join(' · '):'a escola toda'};
 function renderStatic(){
   const pc=(a,b)=>b?Math.round(100*a/b):0;
   const [e0,e1]=eff(),WD=e1-e0+1,e1q=Math.min(e1,CORTE);
@@ -853,9 +855,9 @@ function renderStatic(){
   if(ar)for(const ev of E){if(ev[3]!==0||ev[1]<ar[0]||ev[1]>ar[1])continue;ABSW.set(ev[0],(ABSW.get(ev[0])||0)+ev[2])}
   const ABSN=new Map();if(ar)for(const ev of E){if(ev[3]!==1||ev[1]<ar[0]||ev[1]>ar[1])continue;ABSN.set(ev[0],(ABSN.get(ev[0])||0)+ev[2])}
   const ABSW2=new Map();if(ar)for(const ev of E){if(ev[3]===2||ev[1]<ar[0]||ev[1]>ar[1])continue;ABSW2.set(ev[0],(ABSW2.get(ev[0])||0)+ev[2])}
-  const L=winStats(F.unit,ABSW),ALL=winStats(null,ABSW),ALL2=winStats(null,ABSW2,ABSW,ABSN);
+  const L=winStats(F.units,ABSW),ALL=winStats(null,ABSW),ALL2=winStats(null,ABSW2,ABSW,ABSN);
   const uTxt=scopeTxt();
-  const outros=F.area!=null||F.tipos!=null||F.cargo!=null||F.ger!=null;
+  const outros=F.areas!=null||F.tipos!=null||F.cargos!=null||F.ger!=null;
   const refDe=outros?'de todas as unidades (mesmos demais filtros)':'da escola toda',refEm=outros?'em todas as unidades (mesmos demais filtros)':'na escola toda';
   const perIn=F.month!=null?'em '+mlab(F.month):'de '+brD(e0)+' a '+brD(e1);
   const absLab=ar?`de ${brD(ar[0])} a ${brD(ar[1])}`:'';
@@ -899,18 +901,18 @@ function renderStatic(){
   const cpct=CDu.length?Math.round(mean(CDu.map(c=>c[3]))):0;
   /* ---- leituras: cada texto depende do recorte (unidade, área, cargo, diretoria) e do período ---- */
   const rotF=fmt(L.rot,1),rotA=Math.round(L.rotAno),allA=Math.round(ALL.rotAno);
-  const cmpRot=F.unit==null?'':(rotA-allA>=3?', acima '+refDe:allA-rotA>=3?', abaixo '+refDe:', em linha com o valor '+refDe);
+  const cmpRot=F.units==null?'':(rotA-allA>=3?', acima '+refDe:allA-rotA>=3?', abaixo '+refDe:', em linha com o valor '+refDe);
   const t1=L.n+L.des===0?'Sem pessoas neste recorte':L.des===0?'Sem saídas no período':`Rotatividade de ${rotF}% no período${cmpRot}`;
-  const rotTxt=L.n+L.des===0?'Nenhuma pessoa no quadro nem desligada neste recorte. Ajuste os filtros.':`${perIn[0].toUpperCase()+perIn.slice(1)} saíram ${L.des} ${L.des===1?'pessoa':'pessoas'} e entraram ${L.adm} (saldo ${saldo>0?'+':''}${saldo}). A taxa é de ${rotF}% no período${WD<330?` (equivale a cerca de ${rotA}% ao ano)`:''}${F.unit==null?`; entre as unidades, ${uHi.label} tem a maior (${fmt(uHi.rot,1)}%) e ${uLo.label} a menor (${fmt(uLo.rot,1)}%)`:`, contra ${fmt(ALL.rot,1)}% ${refEm}`}.${pk.length?` Meses com mais saídas: ${pk.join(', ')}.`:''}${L.des>0&&L.des<5?' Poucas saídas: ler o número com cautela.':''}`;
+  const rotTxt=L.n+L.des===0?'Nenhuma pessoa no quadro nem desligada neste recorte. Ajuste os filtros.':`${perIn[0].toUpperCase()+perIn.slice(1)} saíram ${L.des} ${L.des===1?'pessoa':'pessoas'} e entraram ${L.adm} (saldo ${saldo>0?'+':''}${saldo}). A taxa é de ${rotF}% no período${WD<330?` (equivale a cerca de ${rotA}% ao ano)`:''}${F.units==null?`; entre as unidades, ${uHi.label} tem a maior (${fmt(uHi.rot,1)}%) e ${uLo.label} a menor (${fmt(uLo.rot,1)}%)`:`, contra ${fmt(ALL.rot,1)}% ${refEm}`}.${pk.length?` Meses com mais saídas: ${pk.join(', ')}.`:''}${L.des>0&&L.des<5?' Poucas saídas: ler o número com cautela.':''}`;
   const rotAct=L.des===0?'Sem saídas no período: manter a escuta de permanência e o acompanhamento mensal.':L.des<5?'Olhar caso a caso (quem saiu, em que mês, por qual motivo), sem generalizar a partir de poucos casos.':rotA>=40?'Separar o que é ciclo escolar do que é perda evitável: ouvir quem saiu no meio do período letivo e revisar o calendário de contratação e de renovação.':saldo<0?'O quadro encolheu no período: confirmar se foi decisão (turmas, orçamento) ou perda sem reposição, e checar as vagas abertas.':'Taxa em patamar moderado e quadro estável ou crescendo: manter o acompanhamento mensal e a entrevista de desligamento.';
   const novHiTxt=novHi.length?'Chegam a 45% ou mais: '+lst(novHi.map(t=>t.label+' ('+t.novatos+'%)'))+'.':(big.length?'Nenhuma equipe grande chega a 45%.':'Não há equipe com 10 ou mais pessoas neste recorte.');
-  const ofTxt=F.unit==null?'':` (${refEm}: ${ALL.novPct}%)`;
+  const ofTxt=F.units==null?'':` (${refEm}: ${ALL.novPct}%)`;
   const absSem=!ar?`Este período não tem atestados lançados: a base cobre ${mlab(mkey(DATA.ATmin))} a ${mlab(mkey(DATA.ATmax))}.`:null;
-  const absTxt=absSem||`${L.absPct}% do quadro teve ao menos um atestado ${absLab}, em média ${fmt(L.absPP)} dias por pessoa${F.unit==null?'':` (${refEm}: ${ALL.absPct}%)`}. ${absHi.length?'Com ausência (atestado ou falta) em 45% ou mais das pessoas: '+lst(absHi.map(t=>t.label+' ('+t.absPct+'%)'))+'.':''}${absParc?` A base de atestados cobre só ${mlab(mkey(DATA.ATmin))} a ${mlab(mkey(DATA.ATmax))}; o restante do período fica de fora.`:''} Diagnóstico, CID e motivos não entram no painel.`;
-  const docNota=(F.area!=null||F.tipos!=null||F.cargo!=null||F.month!=null||F.preset!=='ano')?' A avaliação docente é a rodada de 2026 e responde só à unidade e à diretoria; período, área e cargo não a alteram.':'';
+  const absTxt=absSem||`${L.absPct}% do quadro teve ao menos um atestado ${absLab}, em média ${fmt(L.absPP)} dias por pessoa${F.units==null?'':` (${refEm}: ${ALL.absPct}%)`}. ${absHi.length?'Com ausência (atestado ou falta) em 45% ou mais das pessoas: '+lst(absHi.map(t=>t.label+' ('+t.absPct+'%)'))+'.':''}${absParc?` A base de atestados cobre só ${mlab(mkey(DATA.ATmin))} a ${mlab(mkey(DATA.ATmax))}; o restante do período fica de fora.`:''} Diagnóstico, CID e motivos não entram no painel.`;
+  const docNota=(F.areas!=null||F.tipos!=null||F.cargos!=null||F.month!=null||F.preset!=='ano')?' A avaliação docente é a rodada de 2026 e responde só à unidade e à diretoria; período, área e cargo não a alteram.':'';
   const cpend=cf('PDI')+cf('Exame admissional');
   const obTit=!CDu.length?'Onboarding sem admissões neste recorte':cpend?'Onboarding com pendências de conformidade':'Onboarding sem pendências de PDI e exame';
-  const obTxt=CDu.length?`${CDu.length===1?'Da única pessoa admitida':'Das '+CDu.length+' pessoas admitidas'} ${perIn} que consta${CDu.length===1?'':'m'} no controle de onboarding, ${cf('PDI')} estão sem PDI e ${cf('Exame admissional')} sem exame admissional na pasta. Completude média dos documentos: ${cpct}%.`:`Nenhuma pessoa admitida ${perIn}${F.unit==null?'':' em '+DM.units[F.unit]} consta no controle de onboarding.`;
+  const obTxt=CDu.length?`${CDu.length===1?'Da única pessoa admitida':'Das '+CDu.length+' pessoas admitidas'} ${perIn} que consta${CDu.length===1?'':'m'} no controle de onboarding, ${cf('PDI')} estão sem PDI e ${cf('Exame admissional')} sem exame admissional na pasta. Completude média dos documentos: ${cpct}%.`:`Nenhuma pessoa admitida ${perIn}${F.units==null?'':' em '+msLong('unit')} consta no controle de onboarding.`;
   const obAct=!CDu.length?'Sem ação por este recorte. Para ver o controle completo, amplie o período.':cpend?'Fechar exame admissional (risco legal) e agendar os PDIs vencidos, começando pelos ciclos que encerram em até 14 dias.':'Manter a conferência dos documentos até o fim do ciclo de 90 dias.';
   const cards=[
    ['rose','target',t1,rotTxt,rotAct],
@@ -930,8 +932,8 @@ function renderStatic(){
   /* unidades */
   const mxr=Math.max(...UL.map(u=>u.rot),1);const rotTone=u=>u.rotAno>=40?'var(--rose)':u.rotAno>=35?'var(--amber)':'var(--teal)';
   const idxU=i=>{const d=TE.filter(t=>norm(t.un)===norm(DM.units[i])&&t.Final!=null);return d.length?mean(d.map(t=>t.Final)):null};
-  const urow=(u,lab)=>`<tr${F.unit===u.i?' style="background:var(--info-bg)"':''}><td><b>${lab||u.label}</b></td><td>${u.n}</td><td>${u.des}</td><td><div class="mini">${bar(u.rot,rotTone(u),mxr*1.1)}<b>${fmt(u.rot,1)}%</b></div></td>${cell(u.novPct+'%',u.novPct,35,45)}${cell(u.absJPct+'%',u.absJPct,40,60)}${cell(u.absNPct+'%',u.absNPct,10,20)}</tr>`;
-  const uni=(F.unit==null?UL.map(u=>urow(u)).join(''):urow(UL[F.unit]))+(F.unit==null?'':urow({i:null,...ALL2},'Escola toda (comparação)'));
+  const urow=(u,lab)=>`<tr${F.units!=null&&F.units.has(u.i)?' style="background:var(--info-bg)"':''}><td><b>${lab||u.label}</b></td><td>${u.n}</td><td>${u.des}</td><td><div class="mini">${bar(u.rot,rotTone(u),mxr*1.1)}<b>${fmt(u.rot,1)}%</b></div></td>${cell(u.novPct+'%',u.novPct,35,45)}${cell(u.absJPct+'%',u.absJPct,40,60)}${cell(u.absNPct+'%',u.absNPct,10,20)}</tr>`;
+  const uni=(F.units==null?UL.map(u=>urow(u)).join(''):[...F.units].sort((a,b)=>a-b).map(i=>urow(UL[i])).join(''))+(F.units==null?'':urow({i:null,...ALL2},'Escola toda (comparação)'));
   /* composição */
   const act=L.idx.map(i=>P[i]);
   const tc={};act.forEach(p=>tc[p[2]]=(tc[p[2]]||0)+1);
@@ -939,8 +941,8 @@ function renderStatic(){
   const TIPOS=Object.entries(tc).sort((a,b)=>b[1]-a[1]).map(([k,v],i)=>({v,c:tipoC[i%8],l:TIPO[DM.tipos[k]]||DM.tipos[k]}));
   const sc=scopeStats(act.map(recP));const fmx=Math.max(...Object.values(sc.faixa),1);
   /* perfis */
-  const unitsShown=F.unit==null?UNS:[UNS[F.unit]];
-  const perfCards=unitsShown.map(u=>{const Q=PEOPLE.filter(p=>p.un===u&&(F.area==null||norm(p.area)===norm(DM.areas[F.area])));return `<div class="card"><h3 style="margin:0">${u}</h3><p class="txt-s" style="margin-top:6px">${Q.length} perfis${F.area!=null?' da área '+DM.areas[F.area]:''} · ${Q.filter(p=>p.disc).length} com DISC · ${Q.filter(p=>p.test).length} com algum teste · ${Q.filter(p=>p.pdi).length} com PDI</p><p style="margin-top:10px"><button class="chip pbtn" data-go="${UNS.indexOf(u)}">Abrir perfis ${ic('route')}</button></p></div>`}).join('');
+  const unitsShown=F.units==null?UNS:[...F.units].map(i=>UNS[i]);
+  const perfCards=unitsShown.map(u=>{const Q=PEOPLE.filter(p=>p.un===u&&(F.areas==null||[...F.areas].some(a=>norm(p.area)===norm(DM.areas[a]))));return `<div class="card"><h3 style="margin:0">${u}</h3><p class="txt-s" style="margin-top:6px">${Q.length} perfis${F.areas!=null?' das áreas escolhidas':''} · ${Q.filter(p=>p.disc).length} com DISC · ${Q.filter(p=>p.test).length} com algum teste · ${Q.filter(p=>p.pdi).length} com PDI</p><p style="margin-top:10px"><button class="chip pbtn" data-go="${UNS.indexOf(u)}">Abrir perfis ${ic('route')}</button></p></div>`}).join('');
   $('#v-static').innerHTML=`
   <p class="sticky-note" style="margin:0 2px 12px">Recorte: <b>${uTxt}</b> · período <b>${perLab}</b> · ${L.n} pessoas no quadro em ${brD(e1q)}${e1>CORTE?', corte da base':''}${L.afast?` (${L.afast} ${L.afast===1?'afastada':'afastadas'})`:''}. As leituras abaixo seguem os filtros do topo. Clique em um mês, unidade, tipo de cargo, área ou diretoria nos gráficos para filtrar a página inteira. Saídas, entradas e rotatividade são do período; atestados, só dentro da base de atestados${ar?` (${absLab})`:''}.</p>
   <div class="sec"><span class="ico" style="background:var(--rose)">${ic('flag')}</span><h2>Três pontos que pedem decisão</h2></div>
@@ -1321,7 +1323,7 @@ PAGES.visao=function(){
   </div>
   <div class="sec"><span class="ico" style="background:var(--teal)">${ic('building')}</span><h2>Onde estão os números</h2></div>
   <div class="grid g3">
-    ${cd('Headcount por unidade','building','clique para filtrar',hbars(items(DM.units,du.hc),'unit'))}
+    ${cd('Headcount por unidade','building','clique para filtrar · Ctrl acrescenta',hbars(items(DM.units,du.hc),'unit'))}
     ${cd('Turnover por unidade','target','no período',hbars(items(DM.units,du.turn,()=>true).map(i=>({...i,sub:du.des[i.k]+' desligamentos'})),'unit',{fmt:v=>nf(v,1)+'%',color:'#c08a1c'}))}
     ${cd('Absenteísmo por unidade','pulse','atestados + faltas',hbars(items(DM.units,du.abs,()=>true),'unit',{fmt:v=>nf(v,1)+'%',color:'#7a2b38'}))}
   </div>
@@ -1401,9 +1403,10 @@ function hcCtx(){
   let prev=0;P.forEach(p=>{if(pm(p)&&pAlive(p,dPrev))prev++});
   /* média de 2025: headcount no último dia de cada mês de 2025 */
   const k25=mkey(toDay(2025,0,1));let s25=0;const m25=[];for(let j=0;j<12;j++){const dm=Math.min(mend(k25+j),CORTE);let c=0;P.forEach(p=>{if(pm(p)&&pAlive(p,dm))c++});m25.push(c);s25+=c}
-  const orcOk=F.area==null&&F.tipos==null&&F.cargo==null&&F.ger==null;
-  const orc=orcOk?(F.unit==null?HC_ORC.reduce((a,b)=>a+b,0):HC_ORC[F.unit]):null;
-  const vag=orcOk?(F.unit==null?HC_VAG.reduce((a,b)=>a+b,0):HC_VAG[F.unit]):null;
+  const orcOk=F.areas==null&&F.tipos==null&&F.cargos==null&&F.ger==null;
+  const _us=F.units==null?HC_ORC.map((_,i)=>i):[...F.units];
+  const orc=orcOk?_us.reduce((a,i)=>a+HC_ORC[i],0):null;
+  const vag=orcOk?_us.reduce((a,i)=>a+HC_VAG[i],0):null;
   return {e0,e1,d,dPrev,K,at,af,hc:at+af,est,apr,act,prev,med25:s25/12,m25,orcOk,orc,vag};
 }
 const HC_ORC=[151,153,112,52,23],HC_VAG=[5,1,1,0,0];     /* ordem de DM.units: Kinder Lago Sul, Asa Norte, High, Lift, Rede */
@@ -1476,7 +1479,7 @@ PAGES.hc=function(){
   const vinc=[['Estagiários',c.est,'var(--sky)','cargo de estágio na base'],['Aprendizes',c.apr,'var(--teal)','cargo de jovem aprendiz'],['CLT e pessoa jurídica',hc-c.est-c.apr,'var(--indigo)','demais pessoas do headcount']];
   const unCards=DM.units.map((u,i)=>{const h=du.hc[i],mx=Math.max(h+(c.orcOk?HC_VAG[i]:0),c.orcOk?HC_ORC[i]:0,1)*1.05,d=h-HC_ORC[i];
     const col=['#2a6495','#551c25','#13342b','#a86f10','#022442'][i];
-    return `<button type="button" class="card hcu ${F.unit!=null&&F.unit!==i?'dim':''}" data-f="unit" data-v="${i}" aria-pressed="${F.unit===i}" style="--c:${col}" data-tip="${hx(u)}: ${h} pessoas${c.orcOk?'<br>Orçado '+HC_ORC[i]+' · vagas '+HC_VAG[i]:''}">
+    return `<button type="button" class="card hcu ${F.units!=null&&!F.units.has(i)?'dim':''}" data-f="unit" data-v="${i}" aria-pressed="${F.units!=null&&F.units.has(i)}" style="--c:${col}" data-tip="${hx(u)}: ${h} pessoas${c.orcOk?'<br>Orçado '+HC_ORC[i]+' · vagas '+HC_VAG[i]:''}">
       <span class="lab"><i style="background:${col}"></i>${hx(u)}</span><span class="num">${nf(h)}</span>
       <span class="hbul"><span class="tr"></span><span class="fl" style="width:${h/mx*100}%"></span>${c.orcOk?`<span class="vg" style="left:${h/mx*100}%;width:${HC_VAG[i]/mx*100}%"></span><span class="mk" style="left:calc(${HC_ORC[i]/mx*100}% - 1px)"></span>`:''}</span>
       <span class="sub">${c.orcOk?`orçado ${HC_ORC[i]} · <b style="color:${d>0?'var(--bad)':'var(--ink)'}">${d===0?'no orçado':sgn(d)}</b>${HC_VAG[i]?` · ${HC_VAG[i]} ${HC_VAG[i]>1?'vagas':'vaga'}`:''}`:'orçado só por unidade'}</span></button>`}).join('');
@@ -1513,9 +1516,9 @@ PAGES.hc=function(){
   </div>
   <div class="sec"><span class="ico" style="background:var(--indigo)">${ic('chart')}</span><h2>Onde as pessoas estão</h2></div>
   <div class="grid g3">
-   ${cd('Headcount por tipo de cargo','users','clique para filtrar',hbars(items(TN,dt.hc),'tipo',{limit:9}))}
-   ${cd('Headcount por área','book','clique para filtrar',hbars(items(DM.areas,da.hc),'area',{limit:10}))}
-   ${cd('Headcount por diretoria de unidade','user','clique para filtrar',hbars(items(DM.gers,dg.hc),'ger',{limit:10}))}
+   ${cd('Headcount por tipo de cargo','users','clique para filtrar · Ctrl acrescenta',hbars(items(TN,dt.hc),'tipo',{limit:9}))}
+   ${cd('Headcount por área','book','clique para filtrar · Ctrl acrescenta',hbars(items(DM.areas,da.hc),'area',{limit:10}))}
+   ${cd('Headcount por diretoria de unidade','user','clique para filtrar · Ctrl acrescenta',hbars(items(DM.gers,dg.hc),'ger',{limit:10}))}
   </div>
   <div class="sec"><span class="ico" style="background:var(--violet)">${ic('user')}</span><h2>Perfil do quadro</h2>${calcBtn('perfil')}</div>
   <div class="grid g3">
@@ -1602,6 +1605,65 @@ table.calct tr.tot td{border-top:2px solid var(--ink);font-weight:700}
 .hcq{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;font-size:14px;margin-top:8px}
 .hcg{display:flex;height:30px;border-radius:9px;overflow:hidden;gap:2px}
 .hcg div{display:flex;align-items:center;padding:0 9px;color:#fff;font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden}
+`;document.head.appendChild(st)})();
+
+/* ======= filtros de seleção múltipla (unidade, área, tipo de cargo, cargo) ======= */
+const MSK={unit:'units',area:'areas',tipo:'tipos',cargo:'cargos'};
+const MSL={unit:'Unidade',area:'Área',tipo:'Tipo de cargo',cargo:'Cargo'};
+const MSC={unit:0,area:1,tipo:2,cargo:12};
+const msAllIds=k=>k==='unit'?DM.units.map((_,i)=>i):k==='area'?DM.areas.map((_,i)=>i).sort((a,b)=>DM.areas[a].localeCompare(DM.areas[b],'pt')):k==='tipo'?DM.tipos.map((_,i)=>i):cargoOpts();
+const msName=(k,i)=>k==='unit'?DM.units[i]:k==='area'?DM.areas[i]:k==='tipo'?tipoNome(i):DM.cargos[i];
+const msTot=k=>k==='unit'?DM.units.length:k==='area'?DM.areas.length:k==='tipo'?DM.tipos.length:cargoOpts().length;
+const msNames=(k,S)=>[...S].sort((a,b)=>a-b).map(i=>msName(k,i));
+const msJoin=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' e '+a[a.length-1];
+function msShort(k){const S=F[MSK[k]];if(S==null)return k==='area'?'Todas':'Todos';if(S.size===0)return 'Nenhum';if(k==='tipo')return tipoResumo();
+  if(S.size<=2)return msNames(k,S).join(' + ');return S.size+' de '+msTot(k)}
+function msLong(k){const S=F[MSK[k]];if(S==null)return '';if(S.size===0)return 'nenhum';if(k==='tipo')return tipoResumo();
+  return S.size<=3?msJoin(msNames(k,S)):S.size+' de '+msTot(k)}
+function msChip(k){return MSL[k]+': '+msLong(k)}
+function msScope(k){const S=F[MSK[k]];if(S==null)return '';const L=msLong(k);
+  if(k==='unit')return S.size===0?'nenhuma unidade':L;
+  if(k==='area')return (S.size>1?'áreas ':'área ')+L;
+  if(k==='tipo')return 'tipo de cargo: '+L.toLowerCase();
+  return (S.size>1?'cargos ':'cargo ')+L}
+const msOn=(dim,sel,k)=>MSK[dim]&&F[MSK[dim]]?F[MSK[dim]].has(k):sel===k;
+const msDim=(dim,sel,k)=>MSK[dim]&&F[MSK[dim]]?(F[MSK[dim]].has(k)?'':'dim'):(sel!=null&&sel!==k?'dim':'');
+function msToggle(k,v){const key=MSK[k];const all=msAllIds(k);let S=F[key]?new Set(F[key]):new Set(all);S.has(v)?S.delete(v):S.add(v);msSet(k,S)}
+function msSet(k,S){const all=msAllIds(k);F[MSK[k]]=(S==null||(S.size===all.length&&all.every(i=>S.has(i))))?null:S}
+const msOpts=k=>msAllIds(k).map(i=>`<label class="mfo" data-n="${hx(norm(msName(k,i)))}"><input type="checkbox" class="msck" value="${i}"><span>${hx(msName(k,i))}</span><em>0</em></label>`).join('');
+const msFilt=k=>`<div class="fl" data-ms="${k}"><span>${MSL[k]}</span><details class="mf" id="ms-${k}"><summary>Todos</summary><div class="mfp"><div class="mfq"><button type="button" data-msq="${k}:all">${k==='area'?'Todas':'Todos'}</button><button type="button" data-msq="${k}:none">Nenhum</button>${k==='tipo'?'<button type="button" data-msq="tipo:semg">Sem gestão</button><button type="button" data-msq="tipo:sog">Só gestão</button>':''}</div>${k==='area'||k==='cargo'?`<input type="search" class="mfs" data-mss="${k}" placeholder="Buscar ${k==='area'?'área':'cargo'}" aria-label="Buscar ${k==='area'?'área':'cargo'}">`:''}<div class="mfl" data-mfl="${k}"></div><p class="mfn">Marque o que quer ver. O número é de pessoas no quadro em 18/11/2026, dentro dos demais filtros.</p></div></details></div>`;
+function msSync(){
+  if(F.cargos&&F.tipos){const ok=new Set(cargoOpts());const kp=[...F.cargos].filter(c=>ok.has(c));if(kp.length!==F.cargos.size)F.cargos=kp.length?new Set(kp):null}
+  document.querySelectorAll('#fbar [data-ms]').forEach(box=>{const k=box.dataset.ms,S=F[MSK[k]],lst=box.querySelector('.mfl');
+    if(k==='cargo'){const key=F.tipos?[...F.tipos].sort().join(','):'';if(lst.dataset.k!==key||!lst.children.length){lst.dataset.k=key;lst.innerHTML=msOpts(k);const q=box.querySelector('.mfs');if(q)q.value=''}}
+    else if(!lst.children.length)lst.innerHTML=msOpts(k);
+    const cnt=new Map();const col=MSC[k];for(const p of P){if(pAlive(p,CORTE)&&pm(p,k))cnt.set(p[col],(cnt.get(p[col])||0)+1)}
+    lst.querySelectorAll('.msck').forEach(c=>{const v=+c.value;c.checked=S==null||S.has(v);const n=cnt.get(v)||0;const em=c.parentNode.querySelector('em');em.textContent=n;c.parentNode.classList.toggle('zero',!n)});
+    box.querySelector('summary').textContent=msShort(k);box.classList.toggle('on',S!=null)});
+}
+document.addEventListener('change',e=>{const c=e.target;if(!(c.classList&&c.classList.contains('msck')))return;
+  const box=c.closest('[data-ms]'),k=box.dataset.ms;
+  const on=[...box.querySelectorAll('.msck')].filter(x=>x.checked).map(x=>+x.value);msSet(k,new Set(on));refresh()});
+document.addEventListener('input',e=>{const q=e.target;if(!(q.classList&&q.classList.contains('mfs')))return;const t=norm(q.value);
+  q.closest('.mfp').querySelectorAll('.mfo').forEach(l=>l.hidden=!!t&&!l.dataset.n.includes(t))});
+document.addEventListener('click',e=>{
+  const q=e.target.closest('[data-msq]');
+  if(q){const [k,c]=q.dataset.msq.split(':');
+    if(c==='all')F[MSK[k]]=null;else if(c==='none')F[MSK[k]]=new Set();
+    else if(k==='tipo')F.tipos=new Set(c==='semg'?semGestIdx():gestIdx());
+    refresh();return}
+  document.querySelectorAll('.mf[open]').forEach(d=>{if(!d.contains(e.target))d.open=false})});
+document.addEventListener('toggle',e=>{const d=e.target;if(d.classList&&d.classList.contains('mf')&&d.open)document.querySelectorAll('.mf[open]').forEach(o=>{if(o!==d)o.open=false})},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.mf[open]').forEach(d=>{d.open=false})});
+(function(){const st=document.createElement('style');st.textContent=`
+.mf summary{max-width:230px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mf .mfl{max-height:260px;overflow:auto;margin-top:2px}
+.mf.on summary,.fl.on .mf summary{border-color:var(--indigo)}
+.fl[data-ms].on>span{color:var(--indigo)}
+.mfs{width:100%;box-sizing:border-box;font:500 14px var(--body);padding:7px 10px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);margin-bottom:6px}
+.mfo.zero span{color:var(--muted)}.mfo[hidden]{display:none}
+.mfp{max-width:min(340px,86vw)}
+@media(max-width:700px){.fbar{position:relative}.fbar .fl[data-ms],.fbar .fl[data-ms] .mf{position:static}.mf .mfp{top:auto;left:0;right:0;max-width:none;min-width:0;width:auto;margin-top:6px}}
 `;document.head.appendChild(st)})();
 
 /* ======= ABAS EXPERIMENTAIS · motor de evidências, estrutura comum, Inteligência Individual e de Equipes =======
@@ -2925,10 +2987,10 @@ PAGES.atest=function(){
   </div>
   <div class="sec"><span class="ico" style="background:var(--teal)">${ic('building')}</span><h2>Onde se concentram</h2></div>
   <div class="grid g3">
-    ${cd('Atestados por unidade','building','clique para filtrar',hbars(items(DM.units,du.at).map(i=>({...i,sub:du.dat[i.k]+' dias'})),'unit'))}
-    ${cd('Atestados por área','book','clique para filtrar',hbars(items(DM.areas,da.at).map(i=>({...i,sub:da.dat[i.k]+' dias'})),'area',{limit:10}))}
-    ${cd('Atestados por tipo de cargo','users','clique para filtrar',hbars(items(TN,dt_.at).map(i=>({...i,sub:dt_.dat[i.k]+' dias'})),'tipo',{limit:9}))}
-    ${cd('Atestados por diretoria de unidade','user','clique para filtrar',hbars(items(DM.gers,dg.at).map(i=>({...i,sub:dg.dat[i.k]+' dias'})),'ger',{limit:10}))}
+    ${cd('Atestados por unidade','building','clique para filtrar · Ctrl acrescenta',hbars(items(DM.units,du.at).map(i=>({...i,sub:du.dat[i.k]+' dias'})),'unit'))}
+    ${cd('Atestados por área','book','clique para filtrar · Ctrl acrescenta',hbars(items(DM.areas,da.at).map(i=>({...i,sub:da.dat[i.k]+' dias'})),'area',{limit:10}))}
+    ${cd('Atestados por tipo de cargo','users','clique para filtrar · Ctrl acrescenta',hbars(items(TN,dt_.at).map(i=>({...i,sub:dt_.dat[i.k]+' dias'})),'tipo',{limit:9}))}
+    ${cd('Atestados por diretoria de unidade','user','clique para filtrar · Ctrl acrescenta',hbars(items(DM.gers,dg.at).map(i=>({...i,sub:dg.dat[i.k]+' dias'})),'ger',{limit:10}))}
     ${cd('Duração do atestado','clock','nº de atestados',hbars(bk,'_',{sel:null}))}
     ${cd('Dia da semana de início','cal','nº de atestados',hbars(dw,'_',{sel:null,color:'#3a86bd'}))}
   </div>
@@ -3113,7 +3175,7 @@ PAGES.onb=function(){
   const s45=per(0),s90=per(1),RS=obRows('ostat');
   const stg=(e,s,col)=>`<div class="card" style="border-top:4px solid ${col}"><h3>${ic('cal')} Etapa de ${e?90:45} dias <span class="txt-s" style="font-weight:600">· ${s.n} etapas</span></h3><div class="ob-stg">${[['Concluídas','check','#2f8a62',s.n?nf(100*s.conc/s.n)+'%':'—',s.conc+' de '+s.n,0],['Atrasadas','alert','#8c2f3f',nf(s.atr),'prazo vencido sem registro',2],['Próximas do prazo','clock','#c08a1c',nf(s.prox),'vencem em até 7 dias',3],['A vencer','cal','#6b7a8a',nf(s.pend),'ainda dentro do prazo',1]].map(([l,i,c,v,sub,k])=>withL(stat(l,i,c,v,`<span>${sub}</span>`),`o-s${e}-${k}`)).join('')}</div>${e===0&&s.atr?'<p class="txt-s" style="margin-top:8px">As atrasadas de 45 dias podem ter reunião única com a de 90: confira antes de cobrar.</p>':''}</div>`;
   const stE=e=>[0,1,2,3].map(k=>({k,l:OSTN[k],c:OSTC[k],v:RS.filter(o=>o[4]===e&&o[7]===k).length}));
-  const cdE=e=>cdL(`Situação da etapa de ${e?90:45} dias`,'check','clique para filtrar',`<div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">${donutC(stE(e),'ostat',160,(e?s90:s45).n,F.ostat)}${legendC(stE(e),'ostat',F.ostat)}</div>`,'o-e'+e);
+  const cdE=e=>cdL(`Situação da etapa de ${e?90:45} dias`,'check','clique para filtrar · Ctrl acrescenta',`<div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">${donutC(stE(e),'ostat',160,(e?s90:s45).n,F.ostat)}${legendC(stE(e),'ostat',F.ostat)}</div>`,'o-e'+e);
   $('#p-onb').innerHTML=`
   <div class="grid g3">
     ${withL(stat('Em onboarding','users','#1f5a8a',nf(ppl.size),`<span>${nf(n)} etapas de feedback</span>`),'o-pes')}
@@ -3128,7 +3190,7 @@ PAGES.onb=function(){
     ${cdL('Admissões acompanhadas por mês','user','últimos 90 dias · clique em um mês',colChart({labels:mk.map(mlab),keys:mk,sel:F.month,groups:[{name:'Colaboradores',vals:mk.map(byM),color:'#1f5a8a'}],h:200}),'o-mes')}
   ${cdL('Situação do ciclo de 90 dias','cal','no controle de documentos',obCiclo(ciclo),'o-ciclo')}
   </div>
-  <div style="margin-top:16px">${cdL('Situação por gestor responsável','user','clique para filtrar',`<div class="ob-tall">${hstack(gRows,'ogest',F.ogest,OSTC,OSTN)}</div><div class="legend">${OSTN.map((l,i)=>`<span><i style="background:${OSTC[i]}"></i>${l}</span>`).join('')}</div>`,'o-ger')}</div>
+  <div style="margin-top:16px">${cdL('Situação por gestor responsável','user','clique para filtrar · Ctrl acrescenta',`<div class="ob-tall">${hstack(gRows,'ogest',F.ogest,OSTC,OSTN)}</div><div class="legend">${OSTN.map((l,i)=>`<span><i style="background:${OSTC[i]}"></i>${l}</span>`).join('')}</div>`,'o-ger')}</div>
   <div class="sec"><span class="ico" style="background:var(--rose)">${ic('flag')}</span><h2>Etapas em aberto</h2></div>
   <div class="card"><div class="scroll maxh"><table><thead><tr><th>Colaborador</th><th>Unidade</th><th>Etapa</th><th>Prevista</th><th>Situação</th><th>Dias de atraso</th><th>Gestor</th></tr></thead><tbody>${open.map(o=>`<tr><td><b>${o[0]}</b></td><td>${DM.units[o[1]]}</td><td>${o[4]?90:45} dias</td><td>${brD(o[5])}</td><td>${pill(o[7])}</td><td>${o[8]||'—'}</td><td class="txt-s" style="color:var(--ink)">${short(o[3])}</td></tr>`).join('')||'<tr><td colspan="7" class="empty">Nenhuma etapa em aberto com os filtros atuais.</td></tr>'}</tbody></table></div><p class="sticky-note" style="margin-top:6px">Até 80 etapas, da mais antiga para a mais recente.${hid45?` Não entram aqui as ${hid45} etapas de 45 dias em atraso, porque a pessoa pode ter feito uma avaliação única (45 e 90 juntas). Elas continuam na lista do cartão "Etapas atrasadas".`:''}</p></div>`;
 };
@@ -3416,7 +3478,7 @@ const dN=(R,ix)=>R.filter(o=>ix.some(i=>o.n[i]!=null)).length;
 const dCol=v=>v==null?'var(--muted)':v<3.5?'var(--bad)':v<4?'var(--warn)':'var(--good)';
 const dNps=R=>{const v=R.map(o=>o.n[16]).filter(x=>x!=null),n=v.length;if(!n)return null;const p=v.filter(x=>x===5).length,d=v.filter(x=>x<=3).length;return{n,p:p/n*100,d:d/n*100,s:(p-d)/n*100}};
 const dMes=m=>DMES[+m.slice(5)-1]+'/'+m.slice(2,4);
-const dRows=(skip=[])=>DQ.rows.filter(o=>(skip.includes('unit')||F.unit==null||UNS.indexOf(o.un)===F.unit)&&(skip.includes('mot')||!DES_MOT||o.mot.includes(DES_MOT))&&(skip.includes('tc')||!DES_TC||dTc(o)===DES_TC)&&(skip.includes('ug')||!DES_UG||o.ug===DES_UG));
+const dRows=(skip=[])=>DQ.rows.filter(o=>(skip.includes('unit')||F.units==null||F.units.has(UNS.indexOf(o.un)))&&(skip.includes('mot')||!DES_MOT||o.mot.includes(DES_MOT))&&(skip.includes('tc')||!DES_TC||dTc(o)===DES_TC)&&(skip.includes('ug')||!DES_UG||o.ug===DES_UG));
 window.__des=function(a,v){
   if(a==='mot')DES_MOT=DES_MOT===v?null:v;
   else if(a==='tc')DES_TC=DES_TC===v?null:v;
@@ -3445,10 +3507,11 @@ function dCov(){
   t.turn=K0.turn;
   return{rows,t};
 }
+const covU=cov=>{if(F.units==null)return cov.t;const s=[...F.units];if(s.length===1)return cov.rows[s[0]];const o={};Object.keys(cov.t).forEach(k=>{o[k]=typeof cov.t[k]==='number'?s.reduce((a,i)=>a+(+cov.rows[i][k]||0),0):cov.t[k]});return o};
 const dPct=(a,b)=>b?Math.round(100*a/b)+'%':'—';
 function dHead(R,cov){
   const r26=R.filter(o=>o.di>=toDay(2026,0,1)).length;
-  const cu=F.unit==null?cov.t:cov.rows[F.unit];
+  const cu=covU(cov);
   const cobp=cu.ped?100*cu.entp/cu.ped:null;
   const ses=DSES.map(([l,ix])=>[l,dAvg(R,ix)]).filter(x=>x[1]!=null).sort((x,y)=>x[1]-y[1]);
   const ng=dAvg(R,DALL),nps=dNps(R);
@@ -3492,7 +3555,7 @@ function dLeituras(R,cov){
   if(cm>=5)cards.push(['amber','trend','Saída é, antes de tudo, oportunidade fora e carreira',`${sh('ext')} de ${cm} entrevistas citam uma oportunidade externa; carreira e crescimento aparecem em ${sh('carr')} e remuneração e benefícios em ${sh('rem')}. Os motivos podem se somar na mesma entrevista. Gestão e clima juntos somam ${sh('gest')+sh('clima')}.`,'Mapear caminhos internos (auxiliar para regente, vagas abertas antes da seleção externa) e comparar remuneração dos grupos que mais criticam o salário.']);
   const ced=R.filter(o=>o.tc!=null&&o.tc<=6).length,cp=R.filter(o=>o.tc!=null).length;
   if(cp>=8)cards.push(['teal','clock','Quem sai nos primeiros seis meses é parte relevante',`${ced} de ${cp} entrevistas com vínculo identificado na base são de quem tinha até 6 meses de casa (${nf(100*ced/cp,0)}%). Veja o recorte "Tempo de casa" abaixo para comparar a nota dessas pessoas com a de quem saiu depois.`,'Cruzar com o Onboarding e as avaliações de 45 e 90 dias: pessoas com ponto a melhorar sem combinado são candidatas a conversa antes do prazo.']);
-  const cu=F.unit==null?cov.t:cov.rows[F.unit];
+  const cu=covU(cov);
   if(cu.ped)cards.push([cu.entp/cu.ped>=.7?'good':'amber','check','Cobertura das entrevistas de pedidos de demissão',`${cu.entp} de ${cu.ped} pedidos de demissão de 2026 têm entrevista (${nf(100*cu.entp/cu.ped,0)}%), contra a meta de 70%. Quanto menor a cobertura, mais a leitura depende de quem aceita falar.`,'Marcar a entrevista no mesmo ato do aviso de desligamento e definir quem conduz, por unidade, para chegar a 70%.']);
   if(DQ.rows.some(o=>o.sug.includes('desl')))cards.push(['bad','shield','Relato de processo de desligamento a verificar com o DP',`Uma entrevista relata não ter recebido o último pagamento e que a orientação sobre isso não foi dada no desligamento. É um relato único, sem nome nesta aba; precisa ser conferido na folha e no termo de rescisão antes de qualquer conclusão.`,'DP conferir o caso e padronizar a explicação do que a pessoa receberá, com prazos, no dia do desligamento.']);
   return `<div class="grid g2">${cards.map(([col,i,h,x,d])=>`<div class="alert"><span class="ic" style="background:var(--${col})">${ic(i)}</span><div><b>${h}</b><span>${x}</span><span style="margin-top:6px;display:block"><span class="pill p-val">Hipótese de ação</span> ${d}</span></div></div>`).join('')}</div>`;
@@ -3535,7 +3598,7 @@ PAGES.desEnt=function(){
   ${dHead(R,cov)}
   <div class="grid g2" style="margin-top:12px">
     ${cd('Notas por tema','star','1 a 5 · menores primeiro · passe o mouse para ver a pergunta',dNotas(R))}
-    ${cd('Por que saem','flag','pode somar mais de um motivo · clique para filtrar',dBars(mot,DES_MOT,'mot','m',totM))}
+    ${cd('Por que saem','flag','pode somar mais de um motivo · clique para filtrar · Ctrl acrescenta',dBars(mot,DES_MOT,'mot','m',totM))}
   </div>
   <div class="card" style="margin-top:12px"><h3>${ic('building')} Mesmos temas, unidade a unidade <span class="hint">não muda com o filtro de unidade</span></h3>${dHeat()}</div>
   <div class="grid g2" style="margin-top:12px">
@@ -3593,12 +3656,12 @@ PAGES.trein=function(){
   </div>
   <div class="sec"><span class="ico" style="background:var(--teal)">${ic('building')}</span><h2>Como se distribuem</h2></div>
   <div class="grid g3">
-    ${cd('Por unidade','building','realizados · clique para filtrar',hbars(unRows,'unit',{color:'#1f5a8a'}))}
-    ${cd('Por área atendida','book','realizados · clique para filtrar',hbars(arRows,'tarea',{limit:8}))}
-    ${cd('Por tipo','puzzle','realizados · clique para filtrar',hbars(tpRows,'ttipo',{color:'#1f6b55'}))}
+    ${cd('Por unidade','building','realizados · clique para filtrar · Ctrl acrescenta',hbars(unRows,'unit',{color:'#1f5a8a'}))}
+    ${cd('Por área atendida','book','realizados · clique para filtrar · Ctrl acrescenta',hbars(arRows,'tarea',{limit:8}))}
+    ${cd('Por tipo','puzzle','realizados · clique para filtrar · Ctrl acrescenta',hbars(tpRows,'ttipo',{color:'#1f6b55'}))}
   </div>
   <div class="grid g2" style="margin-top:16px">
-    ${cd('Situação das sessões','check','clique para filtrar',`<div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">${donutC(st,'tstat',160,RS.length,F.tstat)}${legendC(st,'tstat',F.tstat)}</div>`)}
+    ${cd('Situação das sessões','check','clique para filtrar · Ctrl acrescenta',`<div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">${donutC(st,'tstat',160,RS.length,F.tstat)}${legendC(st,'tstat',F.tstat)}</div>`)}
     ${cd('Investimento por ano','coin','R$ · 2021 a 2025 do financeiro (total da empresa); 2026 só docentes, do controle',colChart({labels:hist.map(h=>h.y),keys:hist.map(h=>h.y),dim:'_',fmt:v=>nf(v/1000)+' mil',groups:[{name:'Investimento',vals:hist.map(h=>h.v),color:'#9aa3ad'}]}))}
   </div>
   <div class="sec"><span class="ico" style="background:var(--rose)">${ic('flag')}</span><h2>Sessões atrasadas e agendadas</h2></div>
@@ -3812,12 +3875,12 @@ PAGES.turn=function(){
   <div class="grid g3">
     ${cd('Desligamentos por motivo','msg','% do total · cor = classificação',hbars(motI,'_',{fmt:v=>nf(v,0)+'%',limit:12})+`<div class="legend">${[0,1,2].map(c=>`<span><i style="background:${MCOLS[c]}"></i>${MCLN[c]}</span>`).join('')}</div>`)}
     ${cd(SH?'Saídas por faixa de tempo de empresa':'Turnover por faixa de tempo de empresa','cal',SH?'% do total de saídas em cada faixa':'pontos de turnover em cada faixa',colChart({labels:FTL,keys:FTL.map((_,i)=>i),dim:'_',fmt:v=>nf(v,1)+'%',h:230,groups:[{name:SH?'% das saídas':'Turnover',vals:ft.map(n=>SH?(L.length?100*n/L.length:null):(hcMed?100*n/hcMed:null)),color:'#c08a1c'}]})+`<p class="txt-s">${ft.map((n,i)=>`${FTL[i]}: ${n}`).join(' · ')}</p>`)}
-    ${cd(SH?'Saídas por centro de custo (área)':'Turnover por centro de custo (área)','building',SH?'% do total de saídas · clique para filtrar':'taxa do grupo · áreas com 5+ pessoas · clique para filtrar',hbars(items(DM.areas,da.turn,da.hc,da.des),'area',{fmt:pct,color:'#c08a1c',limit:10}))}
+    ${cd(SH?'Saídas por centro de custo (área)':'Turnover por centro de custo (área)','building',SH?'% do total de saídas · clique para filtrar · Ctrl acrescenta':'taxa do grupo · áreas com 5+ pessoas · clique para filtrar · Ctrl acrescenta',hbars(items(DM.areas,da.turn,da.hc,da.des),'area',{fmt:pct,color:'#c08a1c',limit:10}))}
   </div>
   <div class="grid g3" style="margin-top:16px">
     ${cd(SH?'Saídas por cargo':'Turnover por cargo','user',SH?'% do total de saídas':'taxa do grupo · quadro médio de 5+ pessoas',hbars(cg,'_',{fmt:pct,color:'#c08a1c',limit:12}))}
     ${cd('Saídas antes de 90 dias por cargo','alert','contratações que não se firmaram',hbars(c90I,'_',{fmt:v=>nf(v,0)+'%',color:'#8c2f3f',limit:10}))}
-    ${cd(SH?'Saídas por tipo de cargo':'Turnover por tipo de cargo','users',SH?'% do total de saídas · clique para filtrar':'taxa do grupo · clique para filtrar',hbars(tipoI,'tipo',{fmt:pct,color:'#c08a1c',limit:9}))}
+    ${cd(SH?'Saídas por tipo de cargo':'Turnover por tipo de cargo','users',SH?'% do total de saídas · clique para filtrar · Ctrl acrescenta':'taxa do grupo · clique para filtrar · Ctrl acrescenta',hbars(tipoI,'tipo',{fmt:pct,color:'#c08a1c',limit:9}))}
   </div>
   <div class="grid g3" style="margin-top:16px">
     ${cd('Saídas antes de 45, 90 e 180 dias','clock','% dos desligamentos do período',`<div class="ex3">${[['Menos de 45 dias',a45,'#c9a227'],['Menos de 90 dias',a90,'#c0583f'],['Menos de 180 dias',a180,'#8c2f3f']].map(([l,n,c])=>`<div class="ex3c" style="--c:${c}"><div class="ex3p">${L.length?nf(100*n/L.length,0):'—'}%</div><div class="ex3l">${l}</div><div class="ex3b"><i style="width:${L.length?Math.min(100,100*n/L.length):0}%"></i></div><div class="ex3n">${n} de ${L.length} desligamentos</div></div>`).join('')}</div>`+`<p class="txt-s">${a45} · ${a90} · ${a180} de ${L.length} desligamentos. A medida equivalente do Power BI divide por este mesmo total, mas conta no numerador também saídas após o corte da base e recontratações em menos de 30 dias; por isso pode mostrar 1 a 2 pontos a mais.</p>`)}
@@ -3916,9 +3979,9 @@ PAGES.atest=function(){
   </div>
   <div class="sec"><span class="ico" style="background:var(--teal)">${ic('building')}</span><h2>Onde se concentram</h2></div>
   <div class="grid g3">
-    ${cd('Absenteísmo por unidade','building','clique para filtrar',hbars(items(DM.units,du.abs,du.hc,1),'unit',{fmt:v=>nf(v,2)+'%',color:'#7a2b38'}))}
-    ${cd('Absenteísmo por centro de custo (área)','book','clique para filtrar · 5+ pessoas',hbars(items(DM.areas,da.abs,da.hc),'area',{fmt:v=>nf(v,2)+'%',color:'#7a2b38',limit:10}))}
-    ${cd('Absenteísmo por tipo de cargo','users','clique para filtrar',hbars(items(TN,dt_.abs,dt_.hc),'tipo',{fmt:v=>nf(v,2)+'%',color:'#7a2b38',limit:9}))}
+    ${cd('Absenteísmo por unidade','building','clique para filtrar · Ctrl acrescenta',hbars(items(DM.units,du.abs,du.hc,1),'unit',{fmt:v=>nf(v,2)+'%',color:'#7a2b38'}))}
+    ${cd('Absenteísmo por centro de custo (área)','book','clique para filtrar · Ctrl acrescenta · 5+ pessoas',hbars(items(DM.areas,da.abs,da.hc),'area',{fmt:v=>nf(v,2)+'%',color:'#7a2b38',limit:10}))}
+    ${cd('Absenteísmo por tipo de cargo','users','clique para filtrar · Ctrl acrescenta',hbars(items(TN,dt_.abs,dt_.hc),'tipo',{fmt:v=>nf(v,2)+'%',color:'#7a2b38',limit:9}))}
     ${cd('Dias perdidos por cargo','user','dias úteis perdidos',hbars(cgI,'_',{sel:null,color:'#8c2f3f',limit:10}))}
     ${cd('Dias perdidos por gênero','users','dias úteis',`<div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">${donutC(gen,'_',150,nf(gen[0].v+gen[1].v))}<div style="display:grid;gap:4px;font-size:13px">${gen.map(g=>`<span style="display:flex;gap:8px;align-items:center"><i style="width:11px;height:11px;border-radius:4px;background:${g.c}"></i>${g.l}: <b>${nf(g.v)}</b></span>`).join('')}</div></div>`)}
     ${cd('Dias perdidos por dia da semana','cal','dias úteis',hbars(dw,'_',{sel:null,color:'#3a86bd'})+'<p class="txt-s">Por tipo: '+tI.map(t=>t.label+' '+nf(t.v)).join(' · ')+'</p>')}
