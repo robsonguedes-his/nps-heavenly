@@ -244,6 +244,33 @@ html{scroll-behavior:smooth}
 :root[data-theme=light] .sheet-bd{background:rgba(2,36,66,.3)}
 </style>
 
+<!--std-head--><meta name="theme-color" content="#022442"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23551c25'/%3E%3Ctext x='32' y='45' font-family='Georgia,serif' font-size='38' font-weight='700' text-anchor='middle' fill='%23f4ebd4'%3EH%3C/text%3E%3C/svg%3E"><!--/std-head--><style id="std-css">
+/*std*/
+:root{--std-ring:var(--acc,#551c25)}
+html{scrollbar-color:color-mix(in srgb,var(--mut,#667085) 55%,transparent) transparent;-webkit-text-size-adjust:100%}
+::selection{background:var(--acc,#551c25);color:var(--bg,#fff)}
+:where(a,button,input,select,textarea,summary,[tabindex]):focus-visible{outline:2px solid var(--std-ring);outline-offset:2px;border-radius:6px}
+:where(a,button,input,select,textarea,summary,[tabindex]):focus:not(:focus-visible){outline:none}
+table,td,th,.v,.kpis,.nota,.num,.pcard,.rk,[class*=score]{font-variant-numeric:tabular-nums}
+.std-skip{position:fixed;left:12px;top:-60px;z-index:9999;background:var(--acc,#551c25);color:var(--bg,#fff);padding:10px 16px;border-radius:10px;font:600 14px system-ui,sans-serif;text-decoration:none;transition:top .15s}
+.std-skip:focus{top:12px}
+header .btn,header button{min-height:36px}
+button.sm,button.nmb,.btn.sm{min-height:28px}
+@media screen{:root[data-theme=light]{--ok:#0f6e3e;--ad:#7a5204;--at:#b0201a}}
+@media(pointer:coarse){header .btn,header button,.themebtn,nav button,.tabs button,.seg button,select{min-height:44px}
+ input:not([type=checkbox]):not([type=radio]){min-height:44px}
+ button.sm,.btn.sm{min-height:36px;padding-inline:12px}
+ a.top,footer a,.foot a{display:inline-flex;align-items:center;min-height:44px}}
+@media(max-width:640px){.seg{display:flex;flex-wrap:wrap;max-width:100%}.seg button{flex:1 1 auto}
+ header .ht,header h1{flex:1 1 220px;min-width:0}}
+header #th,header #tema{border:1px solid var(--line);border-radius:10px;padding:6px 12px;font:inherit;font-size:13px;color:var(--ink);cursor:pointer}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+@media print{.std-skip{display:none}}
+/*/std*//*stdi*/
+.links a{display:inline-block;padding:10px 6px}a.top{padding:10px 0}
+:root[data-theme=light] .bub .tags i,:root[data-theme=light] .srow em{color:color-mix(in srgb,var(--c) 68%,#000)}
+/*/stdi*/
+</style>
 <div id="root" class="hero">
   <div class="bg" aria-hidden="true">
     <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div><div class="wm"></div><div class="wm2"></div><div class="dots"></div>
@@ -386,3 +413,15 @@ try{var t=localStorage.getItem(K);if(t==='dark'||t==='light')r.dataset.theme=t}c
 function lab(){var d=r.dataset.theme==='dark';if(l)l.textContent=d?'Claro':'Escuro';if(b)b.setAttribute('aria-pressed',d?'true':'false')}
 lab();if(b)b.onclick=function(){var n=r.dataset.theme==='dark'?'light':'dark';r.dataset.theme=n;try{localStorage.setItem(K,n)}catch(e){}lab()}})();
 </script>
+<script id="std-js">/*std*/
+(function(){try{
+var d=document;function go(){
+ var t=d.getElementById('th')||d.getElementById('tema')||d.getElementById('thm');
+ if(t&&t.id!=='thm'){var fix=function(){t.textContent='Tema'};fix();t.setAttribute('aria-label','Alternar tema claro ou escuro');t.addEventListener('click',function(){setTimeout(fix,0)})}
+ var h=d.querySelector('header'),m=d.querySelector('main,#app,#c,.wrap,section,#root');
+ if(!d.querySelector('.std-skip')){var tgt=d.querySelector('main')||(h&&h.nextElementSibling)||m;
+  if(tgt){if(!tgt.id)tgt.id='std-main';tgt.setAttribute('tabindex','-1');var a=d.createElement('a');a.className='std-skip';a.href='#'+tgt.id;a.textContent='Pular para o conteúdo';d.body.insertBefore(a,d.body.firstChild)}}
+}
+if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',go);else go();
+}catch(e){}})();
+/*/std*/</script>
