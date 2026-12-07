@@ -651,6 +651,23 @@ main .subnav button[aria-pressed=true]{background:#8a5a0b;color:#fff;transform:t
 .aca-t td.abc{min-width:140px}
 .aca-s th[data-s]{position:sticky;padding-right:22px}.aca-s th[data-s]::after{position:absolute;right:6px;top:50%;transform:translateY(-50%);font-size:11px}
 .aca-t td:first-child{min-width:200px}.aca-t td:nth-child(2){min-width:130px}
+/* ===== v16: destaque ao passar o mouse e origem das animações ===== */
+svg.ch rect[rx="3"]{transform-box:fill-box;transform-origin:50% 100%}
+.bar>i{transform-origin:0 50%}
+.card,.stat,.cross-card,.cohort-stat{transition:transform .28s cubic-bezier(.2,.7,.2,1),box-shadow .28s,border-color .28s}
+.stat .val{transition:color .28s,transform .28s cubic-bezier(.2,.7,.2,1);transform-origin:0 60%}
+@media(hover:hover) and (pointer:fine){
+  .stat:hover,.cross-card:hover,.cohort-stat:hover,.card:not(:has(table,.scroll,input,select,textarea)):hover{
+    transform:translateY(-3px);
+    box-shadow:0 2px 4px rgba(2,36,66,.08),0 16px 32px -10px rgba(2,36,66,.22);
+  }
+  :root[data-theme="dark"] .stat:hover,:root[data-theme="dark"] .cross-card:hover,:root[data-theme="dark"] .cohort-stat:hover,:root[data-theme="dark"] .card:not(:has(table,.scroll,input,select,textarea)):hover{
+    box-shadow:0 2px 4px rgba(0,0,0,.5),0 16px 32px -10px rgba(0,0,0,.7);
+  }
+  .stat:hover{border-color:color-mix(in srgb,var(--c,var(--indigo)) 55%,var(--line))}
+  .stat:hover .val{color:color-mix(in srgb,var(--c,var(--indigo)) 62%,var(--ink));transform:scale(1.045)}
+}
+@media print{.card,.stat{transition:none}}
 </style>
 </head>
 <body>
@@ -6378,6 +6395,62 @@ const ACA={"ger":"21/08/2026","cats":["Cultura e integração","Conduta e prote�
     const r=document.getElementById('p-academy');if(!r)return;
     if(!r.querySelector('.aca'))shell(r);
     paint();
+  };
+})();
+/* ===== v16: movimento dos cards (entrada em cascata, números que contam, barras que crescem) ===== */
+(function(){
+  window.ANIM=true;
+  try{localStorage.removeItem('hv-anim')}catch(e){}
+  const tg=document.querySelector('.anim-tg');if(tg)tg.remove();
+  const EASE='cubic-bezier(.2,.7,.2,1)';
+  const SEL='.stat,.card,.cross-card,.cohort-stat,.upd-hero,.cross-intro,.upd-gap,.upd-caution,.cross-guard,.upd-note,.note,.sec,.sticky-note,.filters,.upd-heading,.lead,.subnav,.avfilt,.xfil,details';
+  const STEP=70,MAXI=13;
+  const fmtN=(v,d)=>v.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+  /* conta de 0 até o valor, preservando prefixo, sufixo e formato originais */
+  function countUp(el,delay){
+    const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);let n;
+    while((n=w.nextNode())){
+      const t=n.nodeValue;
+      if(/\d[\/:]\d|\d-\d|\d{1,2}\s*(a|de)\s*\d/i.test(t))return;
+      const m=t.match(/(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d+))?/);if(!m)continue;
+      const raw=m[1],dec=m[2]||'',d=dec.length;
+      const v=parseFloat(raw.replace(/\./g,'')+(d?'.'+dec:''));
+      if(!(v>0)||(!raw.includes('.')&&!d&&v>=1900&&v<=2100))return;
+      const pre=t.slice(0,m.index),suf=t.slice(m.index+m[0].length);
+      const dur=Math.min(1100,650+Math.log10(v+1)*90),t0=performance.now()+delay;
+      n.nodeValue=pre+fmtN(0,d)+suf;
+      const step=now=>{
+        if(!n.isConnected)return;
+        const k=Math.min(1,Math.max(0,(now-t0)/dur));
+        if(k>=1){n.nodeValue=t;return}
+        n.nodeValue=pre+fmtN(v*(1-Math.pow(1-k,3)),d)+suf;requestAnimationFrame(step)};
+      requestAnimationFrame(step);return;
+    }
+  }
+  cxAnim=function(id){
+    const p=document.getElementById('p-'+id);if(!p||!p.animate)return;
+    const all=[...p.querySelectorAll(SEL)].filter(e=>e.offsetParent!==null&&e.getBoundingClientRect().top<innerHeight*1.3);
+    const els=all.filter(e=>!all.some(a=>a!==e&&a.contains(e)));
+    const dl=new Map();
+    els.forEach((e,i)=>{const d=Math.min(i,MAXI)*STEP;dl.set(e,d);
+      e.animate([{opacity:0,transform:'translateY(18px) scale(.985)',filter:'blur(6px)'},{opacity:1,transform:'none',filter:'blur(0)'}],{duration:620,delay:d,easing:EASE,fill:'backwards'})});
+    const base=e=>{let a=e;while(a&&!dl.has(a))a=a.parentElement;return a?dl.get(a):0};
+    /* números dos indicadores */
+    p.querySelectorAll('.stat .val,.cohort-stat .val,.upd-hero .val').forEach(v=>{if(v.offsetParent!==null)countUp(v,base(v)+120)});
+    /* barras de colunas crescem de baixo para cima; rótulos entram depois */
+    p.querySelectorAll('svg.ch').forEach(svg=>{
+      if(svg.offsetParent===null)return;
+      const d0=base(svg),bars=svg.querySelectorAll('rect[rx="3"]'),texts=svg.querySelectorAll('text');
+      if(bars.length){
+        bars.forEach((b,i)=>b.animate([{transform:'scaleY(0)'},{transform:'scaleY(1)'}],{duration:640,delay:d0+160+Math.min(i,40)*16,easing:EASE,fill:'backwards'}));
+        texts.forEach(t=>t.animate([{opacity:0},{opacity:1}],{duration:380,delay:d0+520,easing:'ease-out',fill:'backwards'}));
+      }else if(svg.querySelector('path[fill="none"]')){
+        svg.animate([{clipPath:'inset(0 100% 0 0)'},{clipPath:'inset(0 0 0 0)'}],{duration:900,delay:d0+160,easing:'cubic-bezier(.3,.6,.2,1)',fill:'backwards'});
+      }
+    });
+    /* barras de progresso */
+    p.querySelectorAll('.bar>i').forEach((b,i)=>{if(b.offsetParent!==null)b.animate([{transform:'scaleX(0)'},{transform:'scaleX(1)'}],{duration:700,delay:base(b)+200+Math.min(i,20)*25,easing:EASE,fill:'backwards'})});
+    const h=document.querySelector('.pagehead');if(h)h.animate([{opacity:0,transform:'translateX(-12px)'},{opacity:1,transform:'none'}],{duration:420,easing:EASE});
   };
 })();
 
