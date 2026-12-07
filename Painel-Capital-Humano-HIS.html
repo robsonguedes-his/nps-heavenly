@@ -668,6 +668,89 @@ svg.ch rect[rx="3"]{transform-box:fill-box;transform-origin:50% 100%}
   .stat:hover .val{color:color-mix(in srgb,var(--c,var(--indigo)) 62%,var(--ink));transform:scale(1.045)}
 }
 @media print{.card,.stat{transition:none}}
+/* v17: revisão de design e usabilidade (impeccable) */
+/* 1. Superfícies: cartões opacos, marca d'água só entre os cartões */
+.card,.stat,.cross-card,.cohort-stat,.upd-gap,.kpi,.kpi2,details.vmore{background-color:var(--surface)}
+body::before{opacity:.05}
+:root[data-theme="dark"] body::before{opacity:.05}
+
+/* 2. Barra superior: deixa de ser fixa; uma minibarra fina acompanha a rolagem */
+@media(min-width:981px){.topbar{position:static;backdrop-filter:none;background:var(--bg)}
+html:not([data-theme="dark"]) body.vexe .topbar,html:not([data-theme="dark"]) body.vana .topbar{background:var(--bg)}}
+#v17mini{position:sticky;top:0;z-index:31;display:flex;align-items:center;gap:10px;min-height:44px;padding:6px 28px;background:var(--surface);border-bottom:1px solid var(--line);box-shadow:0 2px 6px rgba(2,36,66,.06)}
+#v17mini[hidden]{display:none}
+#v17mini .mt{font:700 15px var(--display);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:34ch;opacity:0;transition:opacity .2s}
+#v17mini.stuck .mt{opacity:1}
+#v17mini .mj{display:flex;align-items:center;gap:8px;margin-left:auto;min-width:0}
+#v17mini label{font-size:12px;color:var(--muted);font-weight:600;white-space:nowrap}
+#v17mini select{min-height:34px;max-width:min(46vw,340px);font:600 13px var(--body);border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:4px 10px}
+#v17mini .mtop{appearance:none;min-height:34px;min-width:34px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;font:600 13px var(--body);padding:4px 12px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+#v17mini .mtop:hover{border-color:var(--indigo)}
+#v17mini .mtop svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:980px){#v17mini{padding:4px 12px;min-height:44px}#v17mini label{display:none}#v17mini .mt{max-width:22ch}}
+@media(max-width:620px){#v17mini .mt{display:none}#v17mini .mj{flex:1}#v17mini select{flex:1;max-width:none}}
+@media print{#v17mini{display:none!important}}
+.panel [id^="v17s"]{scroll-margin-top:64px}
+
+/* 3. Avisos: borda inteira, tom de fundo e ícone à frente (sem faixa lateral) */
+.note,.cross-guard,.upd-caution{border:1px solid color-mix(in srgb,var(--amber) 45%,var(--line));border-left-width:1px;border-radius:12px}
+.note.blue{border-color:color-mix(in srgb,var(--indigo) 35%,var(--line))}
+.note::before,.cross-guard>b::before,.upd-caution>b::before{content:"";display:inline-block;width:16px;height:16px;margin-right:8px;vertical-align:-3px;background:var(--amber);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9.5'/%3E%3Cpath d='M12 11v5.5M12 7.6v.1'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9.5'/%3E%3Cpath d='M12 11v5.5M12 7.6v.1'/%3E%3C/svg%3E") center/contain no-repeat}
+.note.blue::before{background:var(--indigo)}
+.upd-section .card{border-top-width:1px}
+#p-turnplus .upd-section .card{border-top:1px solid var(--line)}
+
+/* 4. Faixas de abertura: cor sólida e calma, sem monograma decorativo */
+.cross-intro,.upd-hero{background:#022442;color:#fff;border-radius:16px;padding:22px 26px}
+.cross-intro:after{content:none}
+.cross-intro h2,.upd-hero h2{font-size:28px;margin:0 0 8px}
+.cross-intro p,.upd-hero p{color:#f4ebd4;opacity:1;max-width:72ch}
+.cross-eyebrow,.cross-num{display:none}
+.upd-heading>span{display:none}
+.upd-heading{gap:0}
+.upd-heading h2{font-size:22px}
+.upd-section{margin:30px 0}
+.upd-section .upd-heading+*{margin-top:2px}
+.og-k1{background:#022442}.og-k2{background:#13342b}.og-k3{background:#551c25}.og-k4{background:#1f5a8a}
+.og-k{border-radius:12px}
+
+/* 5. Alvos de clique e texto mínimo */
+.calcb,.lst{min-height:28px;font-size:12px}
+.lnk{display:inline-block;padding:5px 0}
+details>summary{min-height:40px}
+input:not([type=checkbox]):not([type=radio]),select{min-height:32px}
+.hrow{min-height:32px}
+.nbadge,.hint,.xhc,.hcb-ml,.lst,.og-k .l{font-size:12px}
+.sticky-note{font-size:12.5px}
+@media(pointer:coarse){.calcb,.lst,.hrow{min-height:44px}input:not([type=checkbox]):not([type=radio]),select,details>summary{min-height:44px}#v17mini select,#v17mini .mtop{min-height:44px}}
+
+/* 6. Superfícies do navegador */
+::selection{background:#022442;color:#fff}
+:root[data-theme="dark"] ::selection{background:#9cc3ea;color:#0a1a28}
+html{scrollbar-color:color-mix(in srgb,var(--indigo) 45%,var(--bg)) transparent;scrollbar-width:thin}
+:root{accent-color:var(--indigo);caret-color:var(--indigo)}
+table,.val,.num,.n,.stat,.kpi,.cohort-stat{font-variant-numeric:tabular-nums}
+aside.side :focus-visible,nav.tabs button:focus-visible{outline-color:#f4ebd4}
+:root[data-theme="dark"] aside.side :focus-visible{outline-color:#fbbf24}
+
+/* 7. Tabelas empilhadas no celular: mostrar mais */
+.v17-hide{display:none!important}
+.v17-more{display:flex;align-items:center;justify-content:center;width:100%;min-height:44px;margin:10px 0 0;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font:600 14px var(--body);cursor:pointer;gap:8px}
+.v17-more:hover{border-color:var(--indigo)}
+.v17-more small{font-size:12px;color:var(--muted);font-weight:500}
+
+/* 8. Cabeçalho das páginas de Inteligência mais compacto */
+.xrib{margin-bottom:8px}
+.xfil{margin:6px 0}
+#v17mini .mj{flex:0 1 auto}
+#v17mini select{min-width:0;text-overflow:ellipsis}
+@media(max-width:620px){#v17mini .mj{flex:1 1 auto;min-width:0}#v17mini select{flex:1 1 0;width:0;min-width:0}}
+/* ajustes finos de alvo e tamanho de texto */
+button.lnk{padding:5px 2px!important;min-height:28px}
+.amore{min-height:28px}
+#p-org button{min-height:28px}
+#p-org small,.og-lab,.lst,.hint,#p-ent label,#p-turnplus i{font-size:12px!important}
+@media(pointer:coarse){button.lnk,.amore,#p-org button{min-height:44px}}
 </style>
 </head>
 <body>
@@ -5005,7 +5088,7 @@ const cxPct=v=>v==null?'—':nf(v,1)+'%';
 const cxHrs=v=>(v<0?'−':'+')+nf(Math.abs(v))+' h';
 const cxNum=(v)=>nf(v);
 function cxCard(n,t,intro,src,bul,dec,adv,go,btn){
-  return `<article class="cross-card"><span class="cross-num">${n}</span><h3>${t}</h3><p>${intro}</p><div class="cross-findings"><b>${src}</b><ul>${bul.map(x=>`<li>${x}</li>`).join('')}</ul></div><div class="cross-meta"><b>Decisão apoiada</b><span>${dec}</span></div><div class="cross-meta"><b>Para avançar</b><span>${adv}</span></div><button class="btn" type="button" onclick="show('${go}')">${btn} →</button></article>`;
+  return `<article class="cross-card"><h3>${t}</h3><p>${intro}</p><div class="cross-findings"><b>${src}</b><ul>${bul.map(x=>`<li>${x}</li>`).join('')}</ul></div><div class="cross-meta"><b>Decisão apoiada</b><span>${dec}</span></div><div class="cross-meta"><b>Para avançar</b><span>${adv}</span></div><button class="btn" type="button" onclick="show('${go}')">${btn} →</button></article>`;
 }
 PAGES.cruz=function(){
   const c=cxCalc(),K=c.K,j=(a,b)=>`${brD(a)} a ${brD(b)}`,w=j(c.wa,c.wb),c90=c.coh[0];
@@ -5015,7 +5098,7 @@ PAGES.cruz=function(){
   const un=c.un,pk=c.abs.pico;
   let fitFirm='—',fitFirmE='—',nDisc='—';
   try{const L=PEOPLE.filter(p=>p.nome);fitFirm=L.filter(p=>fitShow(fitOf(p).ce)).length;fitFirmE=L.filter(p=>fitShow(fitOf(p).ee)).length;nDisc=L.filter(p=>p.disc).length}catch(e){}
-  $('#p-cruz').innerHTML=`<div class="cross-intro"><span class="cross-eyebrow">HEAVENLY · INTELIGÊNCIA DE GESTÃO</span><h2>Do indicador à decisão</h2><p>Use os dados disponíveis para formular perguntas melhores. Os cruzamentos abaixo são leituras descritivas: associação não demonstra causa. Compare períodos, unidades e grupos com denominadores equivalentes. Todos os números são recalculados da base de ${brD(CORTE)}.</p></div>
+  $('#p-cruz').innerHTML=`<div class="cross-intro"><h2>Do indicador à decisão</h2><p>Use os dados disponíveis para formular perguntas melhores. Os cruzamentos abaixo são leituras descritivas: associação não demonstra causa. Compare períodos, unidades e grupos com denominadores equivalentes. Todos os números são recalculados da base de ${brD(CORTE)}.</p></div>
   <div class="grid g3 cross-grid">
   ${cxCard('01','Onboarding × permanência','Compare conclusão e prazo dos feedbacks de 45/90 dias com a saída de quem acabou de entrar.',`Controle de onboarding até 02/12/2026 e coorte madura de admissões`,[
     `Há ${c.ob.n} etapas no controle: ${c.ob.conc} concluídas, ${c.ob.pend} pendentes, ${c.ob.atr} atrasadas e ${c.ob.prox} próximas do prazo.`,
@@ -5120,20 +5203,20 @@ PAGES.turnplus=function(){
   const lvx=i=>P[i][5]>0&&P[i][5]>=d0x&&P[i][5]<=d1x&&!XD.has(i);
   const rW=gW.length?100*gW.filter(lvx).length/gW.length:null,rN=gN.length?100*gN.filter(lvx).length/gN.length:null;
   const unitRows=uRows.map((x,ix)=>{const tot=ix===uRows.length-1;return `<tr${tot?' style="font-weight:800;background:color-mix(in srgb,var(--sc) 9%,transparent)"':''}><td><b>${x.nm}</b></td><td>${nf(x.hc)}</td><td>${nf(x.adm)}</td><td>${nf(x.des)}</td><td style="${heatV(x.turn,'var(--rose)')}">${cxPct(x.turn)}</td><td style="${heatV(x.exP,'var(--violet)')}">${x.exN?`<b>${cxPct(x.exP)}</b> <span class="txt-s">(${x.exA} de ${x.exN})</span>`:'—'}</td><td style="${heatV(x.qP,'var(--sky)')}"><b>${cxPct(x.qP)}</b> <span class="txt-s">(${x.qA} de ${x.qN})</span></td><td>${nf(x.ev)}</td><td>${nf(x.dias)}</td><td>${nf(x.h)}</td></tr>`}).join('');
-  $('#p-turnplus').innerHTML=`<div class="upd-hero"><span class="cross-eyebrow">BASE FUNCIONAL · CORTE ${brD(CORTE)}</span><h2>Turnover e indicadores conectados</h2><p>Leitura agregada calculada do cadastro atual, com as mesmas regras do Power BI e da aba Turnover. Janela de 12 meses: <b>${w}</b>. Esta aba exibe apenas agregados. Leia diferenças como sinais para investigação, não como causas.</p></div>
+  $('#p-turnplus').innerHTML=`<div class="upd-hero"><h2>Turnover e indicadores conectados</h2><p>Leitura agregada calculada do cadastro atual (base funcional, corte em ${brD(CORTE)}), com as mesmas regras do Power BI e da aba Turnover. Janela de 12 meses: <b>${w}</b>. Esta aba exibe apenas agregados. Leia diferenças como sinais para investigação, não como causas.</p></div>
   <div class="grid g4 updkpis">${kpi('Pessoas no quadro',nf(c.hcFim),`${nf(c.quadro)} no cadastro (${nf(c.afast)} afastadas${c.depois?`; ${c.depois} admitidas após o corte`:''})`,'var(--teal)','users')}${kpi('Desligamentos · 12 meses',nf(n),`Turnover ${cxPct(K.turn)} em 12 meses, sobre quadro médio`,'var(--rose)','swap')}${kpi('Admissões · 12 meses',nf(c.adm),`Saldo ${c.adm-n>=0?'+':'−'}${nf(Math.abs(c.adm-n))} no período`,'var(--amber)','user')}${kpi('Absenteísmo',cxPct(c.abs.taxa),`${nf(c.abs.dias)} dias de ausência registrados, de ${brD(c.abs.d0)} a ${brD(c.abs.d1)}`,'var(--indigo)','heart')}</div>
-  <div class="upd-section" style="--sc:var(--rose)"><div class="upd-heading"><span>01</span><div><h2>Turnover precoce por coorte</h2><p>Saídas em menos de 90, 180 e 365 dias após a admissão, entre coortes que já tiveram tempo integral de observação até ${brD(CORTE)}.</p></div></div><div class="grid g3">${cohort}</div><p class="upd-note"><b>Como interpretar:</b> cada horizonte usa uma janela própria de admissões maduras (indicada em cada cartão); não compare as taxas como se fossem a mesma coorte. Numerador: desligamentos antes do marco. Denominador: admissões da coorte elegível, sem recontratações em menos de 30 dias.</p></div>
-  <div class="upd-section" style="--sc:var(--amber)"><div class="upd-heading"><span>02</span><div><h2>Motivo de saída e antiguidade</h2><p>Perfil das ${nf(n)} saídas da janela, segundo motivo e tempo entre admissão e desligamento.</p></div></div><div class="grid g2"><div class="card"><h3>Quem tomou a iniciativa</h3><div class="scroll"><table><thead><tr><th>Grupo</th><th>Saídas</th><th>% das saídas</th></tr></thead><tbody>${reasonRows}</tbody></table></div><div class="scroll" style="margin-top:10px"><table><thead><tr><th>Motivos mais registrados</th><th>Saídas</th><th>Grupo</th></tr></thead><tbody>${rawRows}</tbody></table></div><p class="txt-s">Mesma classificação da aba Turnover. Fim de contrato/experiência fica separado porque o texto não indica quem decidiu.</p></div><div class="card"><h3>Tempo de casa ao sair</h3><div class="scroll"><table><thead><tr><th>Antiguidade</th><th>Saídas</th><th>% das saídas</th></tr></thead><tbody>${tenRows}</tbody></table></div><p class="txt-s">Descreve a antiguidade de quem saiu; não é taxa de risco sem o quadro médio de cada faixa.</p></div></div></div>
-  <div class="upd-section" style="--sc:var(--indigo)"><div class="upd-heading"><span>03</span><div><h2>Unidade: admissões, saídas e ausência registrada</h2><p>Quadro no corte + movimentações em 12 meses; eventos de ausência de ${brD(c.abs.d0)} a ${brD(c.abs.d1)}. Aqui se vê se quem saiu já tinha registro de ausência.</p></div></div>
+  <div class="upd-section" style="--sc:var(--rose)"><div class="upd-heading"><div><h2>Turnover precoce por coorte</h2><p>Saídas em menos de 90, 180 e 365 dias após a admissão, entre coortes que já tiveram tempo integral de observação até ${brD(CORTE)}.</p></div></div><div class="grid g3">${cohort}</div><p class="upd-note"><b>Como interpretar:</b> cada horizonte usa uma janela própria de admissões maduras (indicada em cada cartão); não compare as taxas como se fossem a mesma coorte. Numerador: desligamentos antes do marco. Denominador: admissões da coorte elegível, sem recontratações em menos de 30 dias.</p></div>
+  <div class="upd-section" style="--sc:var(--amber)"><div class="upd-heading"><div><h2>Motivo de saída e antiguidade</h2><p>Perfil das ${nf(n)} saídas da janela, segundo motivo e tempo entre admissão e desligamento.</p></div></div><div class="grid g2"><div class="card"><h3>Quem tomou a iniciativa</h3><div class="scroll"><table><thead><tr><th>Grupo</th><th>Saídas</th><th>% das saídas</th></tr></thead><tbody>${reasonRows}</tbody></table></div><div class="scroll" style="margin-top:10px"><table><thead><tr><th>Motivos mais registrados</th><th>Saídas</th><th>Grupo</th></tr></thead><tbody>${rawRows}</tbody></table></div><p class="txt-s">Mesma classificação da aba Turnover. Fim de contrato/experiência fica separado porque o texto não indica quem decidiu.</p></div><div class="card"><h3>Tempo de casa ao sair</h3><div class="scroll"><table><thead><tr><th>Antiguidade</th><th>Saídas</th><th>% das saídas</th></tr></thead><tbody>${tenRows}</tbody></table></div><p class="txt-s">Descreve a antiguidade de quem saiu; não é taxa de risco sem o quadro médio de cada faixa.</p></div></div></div>
+  <div class="upd-section" style="--sc:var(--indigo)"><div class="upd-heading"><div><h2>Unidade: admissões, saídas e ausência registrada</h2><p>Quadro no corte + movimentações em 12 meses; eventos de ausência de ${brD(c.abs.d0)} a ${brD(c.abs.d1)}. Aqui se vê se quem saiu já tinha registro de ausência.</p></div></div>
   <div class="grid g3 updkpis" style="margin-bottom:14px">${kpi('Saídas com ausência registrada',cxPct(uTot.exP),`${nf(uTot.exA)} de ${nf(uTot.exN)} saídas desde ${brD(d0x)}`,'var(--violet)','heart')}${kpi('Quadro atual com ausência registrada',cxPct(uTot.qP),`${nf(uTot.qA)} de ${nf(uTot.qN)} pessoas no quadro`,'var(--sky)','users')}${kpi('Saíram no período: com × sem ausência',`${cxPct(rW)} × ${cxPct(rN)}`,`${nf(gW.length)} pessoas com registro de ausência e ${nf(gN.length)} sem registro`,'var(--amber)','swap')}</div>
   <div class="card scroll"><table><thead><tr><th>Unidade</th><th>Quadro atual</th><th>Admissões 12m</th><th>Saídas 12m</th><th>Turnover 12m</th><th>% das saídas com ausência registrada</th><th>% do quadro atual com ausência registrada</th><th>Eventos de ausência</th><th>Dias lançados</th><th>Horas perdidas</th></tr></thead><tbody>${unitRows}</tbody></table>
   <p class="txt-s" style="margin-top:8px"><b>Como ler:</b> "com ausência registrada" é ter ao menos um atestado, falta ou licença (sem folgas) na série de ${brD(c.abs.d0)} a ${brD(c.abs.d1)}. A coluna das saídas só considera quem saiu nesse período. Os registros não equivalem à taxa de absenteísmo e não trazem diagnóstico.</p>
   <p class="txt-s"><b>O que os números mostram:</b> entre as pessoas presentes nesse período, saíram ${cxPct(rW)} de quem teve registro de ausência e ${cxPct(rN)} de quem não teve. Quem sai cedo tem pouco tempo para acumular registros (boa parte das saídas acontece nos primeiros meses), enquanto quem fica acumula; por isso a ausência registrada descreve a exposição ao longo do tempo e não explica sozinha a saída. Para testar a hipótese, o próximo passo é comparar pessoas com o mesmo tempo de casa.</p></div></div>
-  <div class="upd-section" style="--sc:var(--teal)"><div class="upd-heading"><span>04</span><div><h2>Saídas por tipo de cargo e horas perdidas por mês</h2><p>Os recortes ajudam a priorizar investigação operacional; tipos com menos de 5 desligamentos foram omitidos.</p></div></div><div class="grid g2"><div class="card"><h3>Saídas por tipo de cargo · 12m</h3><div class="scroll"><table><thead><tr><th>Tipo de cargo</th><th>Saídas</th><th>% do total</th></tr></thead><tbody>${roleRows}</tbody></table></div></div><div class="card"><h3>Ausências por mês</h3><div class="scroll"><table><thead><tr><th>Mês</th><th>Eventos</th><th>Dias</th><th>Horas</th></tr></thead><tbody>${monRows}</tbody></table></div>${pk?`<p class="txt-s">Pico mensal de eventos: <b>${mlab(pk.k)}</b> — ${nf(pk.h)} horas em ${nf(pk.ev)} eventos.</p>`:''}</div></div></div>
-  <div class="upd-section" style="--sc:var(--violet)"><div class="upd-heading"><span>05</span><div><h2>Banco de horas × turnover</h2><p>Só o que a base permite medir da influência do saldo de horas na saída: saldo de quem está no quadro, por unidade, ao lado do turnover da unidade.</p></div></div>
+  <div class="upd-section" style="--sc:var(--teal)"><div class="upd-heading"><div><h2>Saídas por tipo de cargo e horas perdidas por mês</h2><p>Os recortes ajudam a priorizar investigação operacional; tipos com menos de 5 desligamentos foram omitidos.</p></div></div><div class="grid g2"><div class="card"><h3>Saídas por tipo de cargo · 12m</h3><div class="scroll"><table><thead><tr><th>Tipo de cargo</th><th>Saídas</th><th>% do total</th></tr></thead><tbody>${roleRows}</tbody></table></div></div><div class="card"><h3>Ausências por mês</h3><div class="scroll"><table><thead><tr><th>Mês</th><th>Eventos</th><th>Dias</th><th>Horas</th></tr></thead><tbody>${monRows}</tbody></table></div>${pk?`<p class="txt-s">Pico mensal de eventos: <b>${mlab(pk.k)}</b> — ${nf(pk.h)} horas em ${nf(pk.ev)} eventos.</p>`:''}</div></div></div>
+  <div class="upd-section" style="--sc:var(--violet)"><div class="upd-heading"><div><h2>Banco de horas × turnover</h2><p>Só o que a base permite medir da influência do saldo de horas na saída: saldo de quem está no quadro, por unidade, ao lado do turnover da unidade.</p></div></div>
   <div class="grid g2"><div class="card"><h3>${ic('clock')} Saldo por unidade e turnover de 12 meses</h3><div class="scroll"><table><thead><tr><th>Unidade</th><th>Saldos</th><th>% com saldo negativo</th><th>Saldo líquido</th><th>Turnover 12m</th></tr></thead><tbody>${bhRows}</tbody></table></div><p class="txt-s" style="margin-top:8px">Saldo de banco de horas só existe para quem está no quadro (${nf(c.bh.n)} saldos: ${nf(c.bh.neg)} negativos e ${nf(c.bh.pos)} positivos). Unidades com poucos saldos não permitem comparação.</p></div>
   <div class="card"><h3>${ic('target')} Saldo negativo e score de risco</h3>${bhx?`<div class="grid g2" style="gap:10px"><div class="rk-mini" style="--c:var(--rose)"><b>${nf(bhx.avgNeg,1)}</b><span>score médio de quem tem saldo negativo</span><small>${nf(bhx.hiNeg,0)}% em faixa alta · ${bhx.nNeg} pessoas</small></div><div class="rk-mini" style="--c:var(--teal)"><b>${nf(bhx.avgPos,1)}</b><span>score médio de quem tem saldo positivo</span><small>${nf(bhx.hiPos,0)}% em faixa alta · ${bhx.nPos} pessoas</small></div></div>`:''}<p class="txt-s" style="margin-top:8px"><b>Leitura:</b> o banco de horas não entra no score. A diferença aparece porque os saldos negativos se concentram nas unidades e áreas de turnover mais alto (Kinder Lago Sul e Asa Norte). É uma pista de sobrecarga para investigar, não prova de que o saldo antecipa a saída.</p><p class="txt-s"><b>Limite da base:</b> não há saldo de quem já saiu, então não dá para medir o efeito direto. Para isso, exportar o saldo mensal por pessoa, inclusive desligados.</p></div></div></div>
-  <div class="upd-section" style="--sc:#b23a4e"><div class="upd-heading"><span>06</span><div><h2>Risco de desligamento</h2><p>Mesmo cálculo do Power BI, com a regra aberta. Score de 0 a 100 que soma pontos por sinais de grupo e de pessoa; serve para priorizar conversas de cuidado e retenção, não para decidir sobre ninguém.</p></div></div><div id="rk-root">${rkRoot()}</div></div>
+  <div class="upd-section" style="--sc:#b23a4e"><div class="upd-heading"><div><h2>Risco de desligamento</h2><p>Mesmo cálculo do Power BI, com a regra aberta. Score de 0 a 100 que soma pontos por sinais de grupo e de pessoa; serve para priorizar conversas de cuidado e retenção, não para decidir sobre ninguém.</p></div></div><div id="rk-root">${rkRoot()}</div></div>
   <div class="upd-caution"><b>Qualidade e governança</b><span>Os dados de saúde ficam em totais agregados, sem CID e sem identificar pessoas. Não use a correlação entre ausência e desligamento para inferir causalidade. O cadastro soma ${nf(c.quadro)} pessoas, entre ativas e afastadas; o headcount do corte (${nf(c.hcFim)}) considera só quem já tinha entrado até ${brD(CORTE)}, como no Power BI.</span></div>`;
 };
 
@@ -6452,6 +6535,63 @@ const ACA={"ger":"21/08/2026","cats":["Cultura e integração","Conduta e prote�
     p.querySelectorAll('.bar>i').forEach((b,i)=>{if(b.offsetParent!==null)b.animate([{transform:'scaleX(0)'},{transform:'scaleX(1)'}],{duration:700,delay:base(b)+200+Math.min(i,20)*25,easing:EASE,fill:'backwards'})});
     const h=document.querySelector('.pagehead');if(h)h.animate([{opacity:0,transform:'translateX(-12px)'},{opacity:1,transform:'none'}],{duration:420,easing:EASE});
   };
+})();
+/* v17: minibarra, atalhos de seção, mostrar mais em tabelas no celular, movimento reduzido */
+(function(){
+  try{if(matchMedia('(prefers-reduced-motion: reduce)').matches)window.ANIM=false}catch(e){}
+  const ct=document.querySelector('.content'),tb=document.querySelector('.topbar');
+  if(!ct||!tb)return;
+  const mini=document.createElement('div');mini.id='v17mini';
+  mini.innerHTML='<span class="mt" id="v17t"></span><span class="mj"><label for="v17j">Ir para</label><select id="v17j" aria-label="Ir para uma seção desta página"></select><button type="button" class="mtop" id="v17top" aria-label="Voltar ao topo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>Topo</button></span>';
+  tb.after(mini);
+  const sel=mini.querySelector('#v17j'),mt=mini.querySelector('#v17t');
+  /* a minibarra mostra o título só depois que a barra superior sai da tela */
+  try{new IntersectionObserver(es=>{mini.classList.toggle('stuck',!es[0].isIntersecting)},{threshold:0}).observe(tb)}catch(e){mini.classList.add('stuck')}
+  const reduce=()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return false}};
+  mini.querySelector('#v17top').addEventListener('click',()=>{window.scrollTo({top:0,behavior:reduce()?'auto':'smooth'});const m=document.getElementById('main-content');if(m)setTimeout(()=>m.focus({preventScroll:true}),50)});
+  sel.addEventListener('change',()=>{const t=document.getElementById(sel.value);if(t){t.scrollIntoView({behavior:reduce()?'auto':'smooth',block:'start'});sel.selectedIndex=0}});
+  function sections(){
+    const p=document.querySelector('.panel.on');if(!p)return[];
+    const out=[];let i=0;
+    p.querySelectorAll('.sec h2,.upd-heading h2,details.vmore>summary .t,.cross-card h3').forEach(h=>{
+      const box=h.closest('.sec,.upd-heading,details.vmore,.cross-card')||h;
+      if(box.offsetParent===null&&getComputedStyle(box).position!=='fixed')return;
+      if(box.offsetHeight<4)return;
+      const t=h.textContent.trim().replace(/\s+/g,' ');if(!t||t.length>70&&0)return;
+      if(!box.id||box.id.indexOf('v17s')!==0)box.id=box.id||('v17s'+(++i)+'_'+Math.random().toString(36).slice(2,6));
+      out.push([box.id,t.length>60?t.slice(0,58)+'…':t])});
+    return out}
+  function jump(){
+    const L=sections();
+    sel.innerHTML='<option value="">Seções ('+L.length+')</option>'+L.map(([id,t])=>'<option value="'+id+'">'+t.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</option>').join('');
+    mini.querySelector('.mj label').style.display=L.length?'':'none';
+    sel.style.display=L.length>=3?'':'none';
+    const pt=document.getElementById('ptitle');mt.textContent=pt?pt.textContent:''}
+  /* tabelas empilhadas: no celular mostra 12 linhas e oferece "Mostrar mais" */
+  const LIM=12,STEP=25;
+  function limitTables(){
+    const mobile=matchMedia('(max-width:700px)').matches;
+    document.querySelectorAll('.panel.on table').forEach(t=>{
+      const wrap=t.closest('.scroll')||t;const old=wrap.nextElementSibling;
+      if(old&&old.classList&&old.classList.contains('v17-more'))old.remove();
+      const rows=[...t.tBodies[0]?t.tBodies[0].rows:[]];
+      rows.forEach(r=>r.classList.remove('v17-hide'));
+      if(!mobile||!t.classList.contains('stk'))return;
+      const vis=rows.filter(r=>r.style.display!=='none'&&!r.hidden);
+      if(vis.length<=LIM+4)return;
+      let shown=LIM;
+      const btn=document.createElement('button');btn.type='button';btn.className='v17-more';
+      const apply=()=>{vis.forEach((r,i)=>r.classList.toggle('v17-hide',i>=shown));
+        const left=vis.length-shown;
+        if(left<=0){btn.remove();return}
+        btn.innerHTML='Mostrar mais <small>('+Math.min(STEP,left)+' de '+left+' restantes)</small>'};
+      btn.addEventListener('click',()=>{shown+=STEP;apply()});
+      apply();wrap.after(btn)})}
+  const _show=window.show;
+  window.show=function(id){const r=_show.apply(this,arguments);setTimeout(()=>{jump();limitTables()},120);setTimeout(()=>{jump();limitTables()},700);return r};
+  try{matchMedia('(max-width:700px)').addEventListener('change',()=>setTimeout(limitTables,50))}catch(e){}
+  document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('th'))setTimeout(limitTables,80)});
+  jump();
 })();
 
 __apply();show(__hid()||'visao');window.__boot=false;
